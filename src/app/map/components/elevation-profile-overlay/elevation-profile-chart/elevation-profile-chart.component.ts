@@ -3,7 +3,7 @@ import {ElevationProfileData, ElevationProfileDataPoint} from '../../../../share
 import {ElevationProfileChartJsDataConfiguration} from './types/chartjs.type';
 import {ElevationPlotConfigService} from './services/elevation-plot-config.service';
 import {ElevationProfileChartJsOptions} from './interfaces/chartjs.interface';
-import {BaseChartDirective} from 'ng2-charts';
+import {BaseChartDirective, provideCharts, withDefaultRegisterables} from 'ng2-charts';
 import {Store} from '@ngrx/store';
 import {ElevationProfileActions} from '../../../../state/map/actions/elevation-profile.actions';
 
@@ -15,6 +15,7 @@ const VERTIXAL_AXIS_LABEL = 'MüM';
   styleUrls: ['./elevation-profile-chart.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [BaseChartDirective],
+  providers: [provideCharts(withDefaultRegisterables())],
 })
 export class ElevationProfileChartComponent implements OnInit {
   private readonly elevationPlotConfigService = inject(ElevationPlotConfigService);
