@@ -1,0 +1,43 @@
+@use 'functions/helper.function' as functions;
+@use 'mixins/helpers.mixin' as mixins;
+@use 'mixins/material.mixin' as mat-mixins;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'variables/map-layout-variables' as map-layout-variables;
+
+:host ::ng-deep .attribute-filter__content__checkbox {
+  @include mat-mixins.mat-checkbox-override-accent-color(
+    functions.get-color-from-palette('secondary-accent'),
+    functions.get-contrast-color-from-palette('secondary-accent')
+  );
+
+  &--unchecked {
+    @include mat-mixins.mat-checkbox-override-label-color(ktzh-variables.$zh-black40);
+  }
+}
+
+.no-box-shadow {
+  @include mixins.no-box-shadow;
+}
+
+.attribute-filter {
+  max-height: inherit;
+  width: 100%;
+
+  &--mobile {
+    width: 100%;
+  }
+
+  .attribute-filter__content {
+    &--mobile {
+      overflow-y: unset;
+    }
+
+    .attribute-filter__content__text {
+      padding: 1em 0;
+    }
+
+    .attribute-filter__content__checkbox {
+      padding-left: 16px;
+    }
+  }
+}

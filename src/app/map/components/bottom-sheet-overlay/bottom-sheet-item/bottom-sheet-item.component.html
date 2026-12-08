@@ -1,0 +1,31 @@
+<mat-card
+  [style]="resizeableStyle()"
+  class="bottom-sheet-item"
+  [class.bottom-sheet-item--large]="filterString() !== undefined || bottomSheetHeight() === 'large'"
+  [class.bottom-sheet-item--medium]="filterString() === undefined && bottomSheetHeight() === 'medium'"
+  [class.bottom-sheet-item--small]="filterString() === undefined && bottomSheetHeight() === 'small'"
+>
+  <mat-card-header class="bottom-sheet-item__header" [class.bottom-sheet-item__header--primary-color]="usePrimaryColor()">
+    <div class="bottom-sheet-item__header__container">
+      <button
+        data-test-id="bottom-sheet-close"
+        aria-label="Schliessen"
+        (click)="close()"
+        mat-icon-button
+        [class.bottom-sheet-item__header__container__button--primary--color]="usePrimaryColor()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+      @if (showHeader()) {
+        <h1 data-test-id="bottom-sheet-title" class="bottom-sheet-item__header__container__title">
+          {{ overlayTitle() }} {{ mapAttributeFiltersItemTitle() }}
+        </h1>
+        <hr class="bottom-sheet-item__header__container__hr" />
+      }
+    </div>
+  </mat-card-header>
+  <mat-card-content class="bottom-sheet-item__content" cdkScrollable>
+    <ng-content select="[body]" />
+  </mat-card-content>
+  <resize-handler (resizeEvent)="resizeableStyle.set($event)" location="top" [usePrimaryColor]="usePrimaryColor()" />
+</mat-card>

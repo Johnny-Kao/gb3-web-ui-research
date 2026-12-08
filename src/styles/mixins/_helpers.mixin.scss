@@ -1,0 +1,149 @@
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'mixins/material.mixin' as mat-mixins;
+@use 'functions/helper.function' as functions;
+
+/// Prevents text in an element (e.g. a div) from becoming selectable
+@mixin non-selectable-text {
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+@mixin single-line-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@mixin no-box-shadow {
+  box-shadow: none;
+}
+
+@mixin map-element-box-shadow {
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.2);
+}
+
+@mixin multiline-ellipsis($number-of-lines) {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: $number-of-lines;
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-wrap: break-word;
+}
+
+@mixin center-absolute-element {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/// todo: We take 960px as cutoff and hide mapitems; this is a temporary fix for our layout issues.
+@mixin hide-on-small-screens {
+  @media (max-width: 960px) {
+    display: none;
+  }
+}
+
+@mixin link-decoration(
+  $decoration-color: ktzh-variables.$zh-active-blue,
+  $text-color: ktzh-variables.$zh-black60,
+  $hover-color: ktzh-variables.$zh-black100,
+  $hover-opacity: 1
+) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: $decoration-color;
+  color: $text-color;
+  width: max-content;
+  height: max-content;
+
+  &:hover {
+    color: $hover-color;
+    opacity: $hover-opacity;
+    text-decoration-color: $hover-color;
+  }
+
+  &:focus {
+    outline: 2px solid $decoration-color;
+    border-radius: 1px;
+    text-decoration: none;
+  }
+}
+
+@mixin external-link-decoration(
+  $decoration-color: ktzh-variables.$zh-active-blue,
+  $text-color: ktzh-variables.$zh-black60,
+  $hover-color: ktzh-variables.$zh-black100,
+  $hover-opacity: 1
+) {
+  @include link-decoration($decoration-color, $text-color, $hover-color, $hover-opacity);
+  &::after {
+    content: '\2197';
+    vertical-align: middle;
+  }
+}
+
+/** Positions the element (e.g. loading bar) at the bottom of the parent element and uses the whole given width */
+@mixin position-element-at-bottom-with-full-width {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+
+/// creates a white link with a hover effect and an underline
+@mixin white-underlined-simple-link {
+  a {
+    color: ktzh-variables.$zh-white;
+    text-underline-offset: 6px;
+
+    &:hover {
+      color: ktzh-variables.$zh-light-grey;
+    }
+  }
+}
+
+/// creates the hover effect and centered icon for the tool buttons
+@mixin tool-button {
+  @include mat-mixins.mat-icon-button-override-border-radius(ktzh-variables.$zh-border-radius);
+  @include mat-mixins.mat-icon-custom-svg-size(18px);
+  @include mat-mixins.mat-icon-button-override-container-size(44px, 44px, 10px);
+
+  &--active {
+    background-color: functions.get-color-from-palette('primary');
+    color: functions.get-contrast-color-from-palette('primary');
+  }
+}
+
+@mixin tool-button-mobile {
+  @include mat-mixins.mat-icon-button-override-border-radius(ktzh-variables.$zh-border-radius);
+  @include mat-mixins.mat-icon-custom-svg-size(18px);
+  @include mat-mixins.mat-icon-button-override-container-size(60px, 60px);
+
+  &--active {
+    background-color: functions.get-color-from-palette('primary');
+    color: functions.get-contrast-color-from-palette('primary');
+  }
+}
+
+@mixin sr-only {
+  /* With many thanks to Tailwind. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+@mixin define-css-vars-for-palette($palette, $name) {
+  @each $key, $color in $palette {
+    @if $key != 'contrast' {
+      --palette-#{$name}-#{$key}: #{$color};
+    }
+  }
+}

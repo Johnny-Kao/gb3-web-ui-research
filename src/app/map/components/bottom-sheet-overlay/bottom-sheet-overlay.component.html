@@ -1,0 +1,41 @@
+<div class="bottom-sheet-overlay">
+  @if (bottomSheetContent() === 'basemap') {
+    <bottom-sheet-item overlayTitle="Hintergrund" bottomSheetHeight="small">
+      <basemap-selection-list body />
+    </bottom-sheet-item>
+  }
+  @if (bottomSheetContent() === 'legend') {
+    <bottom-sheet-item overlayTitle="Legende" bottomSheetHeight="large">
+      <legend body [showInteractiveElements]="showInteractiveElements()"></legend>
+    </bottom-sheet-item>
+  }
+  @if (bottomSheetContent() === 'feature-info') {
+    <bottom-sheet-item data-test-id="query-results-mobile" overlayTitle="Info" bottomSheetHeight="large">
+      <query-results body [showInteractiveElements]="showInteractiveElements()" />
+    </bottom-sheet-item>
+  }
+  @if (bottomSheetContent() === 'map-attributes') {
+    <bottom-sheet-item overlayTitle="Attributfilter:" bottomSheetHeight="medium">
+      <map-attribute-filter body />
+    </bottom-sheet-item>
+  }
+  @if (bottomSheetContent() === 'share-link') {
+    <bottom-sheet-item overlayTitle="Teilen" bottomSheetHeight="small">
+      <share-link-mobile body />
+    </bottom-sheet-item>
+  }
+  @if (bottomSheetContent() === 'search') {
+    <bottom-sheet-item bottomSheetHeight="large" [showHeader]="false">
+      <search-window-mobile body [focusOnInit]="true" />
+    </bottom-sheet-item>
+  }
+  <bottom-sheet-item
+    data-test-id="map-management-mobile"
+    [class.bottom-sheet-overlay--hidden]="bottomSheetContent() !== 'map-management'"
+    [usePrimaryColor]="true"
+    bottomSheetHeight="medium"
+    [showHeader]="false"
+  >
+    <map-management-mobile body />
+  </bottom-sheet-item>
+</div>

@@ -1,0 +1,156 @@
+import {Injectable, inject} from '@angular/core';
+import {Actions, createEffect, ofType} from '@ngrx/effects';
+import {concatLatestFrom} from '@ngrx/operators';
+import {UrlActions} from '../actions/url.actions';
+import {map} from 'rxjs';
+import {routerCancelAction, routerNavigatedAction} from '@ngrx/router-store';
+import {ActivatedRoute, Params, Router} from '@angular/router';
+import {UrlUtils} from '../../../shared/utils/url.utils';
+import {ConfigService} from '../../../shared/services/config.service';
+import {distinctUntilChanged, filter, mergeMap, switchMap} from 'rxjs';
+import {MapConfigActions} from '../../map/actions/map-config.actions';
+import {MapConstants} from '../../../shared/constants/map.constants';
+import {selectMapPageParams} from '../../map/selectors/map-config-params.selector';
+import {selectKeepTemporaryUrlParams, selectMainPage} from '../reducers/url.reducer';
+import {MainPage} from '../../../shared/enums/main-page.enum';
+import {Store} from '@ngrx/store';
+import {BasemapConfigService} from '../../../map/services/basemap-config.service';
+import {selectQueryParams} from '../selectors/router.selector';
+import {SearchActions} from '../actions/search.actions';
+import {InitialMapExtentService} from '../../../map/services/initial-map-extent.service';
+import {LayerCatalogActions} from '../../map/actions/layer-catalog.actions';
+import {MapUiActions} from '../../map/actions/map-ui.actions';
+
+@Injectable()
+export class UrlEffects {
+  private readonly actions$ = inject(Actions);
+  private readonly router = inject(Router);
+  private readonly configService = inject(ConfigService);
+  private readonly store = inject(Store);
+  private readonly route = inject(ActivatedRoute);
+  private readonly basemapConfigService = inject(BasemapConfigService);
+  private readonly initalMapExtentService = inject(InitialMapExtentService);
+
+  public extractMainPageFromUrl$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(routerNavigatedAction, routerCancelAction),
+      map((value) => {
+        const urlTree = this.router.parseUrl(value.payload.routerState.url);
+        const urlSegments = UrlUtils.extractUrlSegments(urlTree);
+        const firstUrlSegmentPath = UrlUtils.extractFirstUrlSegmentPath(urlSegments);
+        const mainPage = UrlUtils.transformStringToMainPage(firstUrlSegmentPath);
+        const isSimplifiedPage = mainPage !== undefined && this.configService.pageConfig.useSimplifiedPageOn.includes(mainPage);
+        const segmentPaths: string[] = urlSegments.map((segment) => segment.path);
+        const isHeadlessPage = this.configService.pageConfig.useHeadlessPageOn.some((headlessPagePaths) =>
+          UrlUtils.containsSegmentPaths([headlessPagePaths], segmentPaths),
+        );
+
+        return UrlActions.setPage({mainPage, isSimplifiedPage, isHeadlessPage});
+      }),
+    );
+  });
+
+  public setAppParameters$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(UrlActions.setPage),
+      concatLatestFrom(() => [this.store.select(selectQueryParams)]),
+      map(([_, params]) => {
+        return UrlActions.setAppParams({params});
+      }),
+    );
+  });
+
+  public handleInitialMapPageParameters$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(UrlActions.setPage),
+      map((action) => action.mainPage),
+      distinctUntilChanged(),
+      filter((mainPage) => mainPage === MainPage.Maps),
+      concatLatestFrom(() => [this.store.select(selectQueryParams), this.store.select(selectMapPageParams)]),
+      mergeMap(([_, currentParams, mapPageParams]) => {
+        const {x, y, scale, basemap, topics, initialMapIds, searchTerm, searchIndex} =
+          UrlUtils.extractUrlParamsForMapInitialization(currentParams);
+        const {hasTopicParameter, topicIds} = UrlUtils.resolveTopicIds(topics, initialMapIds);
+        const basemapId = this.basemapConfigService.checkBasemapIdOrGetDefault(basemap, topicIds);
+        const initialTopicActions = hasTopicParameter ? [LayerCatalogActions.setInitialTopics({topicIds})] : [];
+
+        if (searchTerm || searchIndex) {
+          return [
+            ...initialTopicActions,
+            SearchActions.initializeSearchFromUrlParameters({searchTerm: searchTerm, searchIndex, basemapId}),
+          ];
+        } else if (x || y || scale || basemap || hasTopicParameter) {
+          if (!x && !y && !scale) {
+            const initialExtent = this.initalMapExtentService.calculateInitialExtentForPaddedView();
+            return [...initialTopicActions, MapConfigActions.setInitialMapConfig({...initialExtent, basemapId})];
+          }
+          return [...initialTopicActions, MapConfigActions.setInitialMapConfig({x, y, scale, basemapId})];
+        } else {
+          return [UrlActions.setMapPageParams({params: mapPageParams})];
+        }
+      }),
+    );
+  });
+
+  public handleCollapsedUrlParameter$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(UrlActions.setPage),
+      map((action) => action.mainPage),
+      distinctUntilChanged(),
+      filter((mainPage) => mainPage === MainPage.Maps),
+      concatLatestFrom(() => [this.store.select(selectQueryParams)]),
+      map(([_, currentParams]) => UrlUtils.extractUrlParamsForMapInitialization(currentParams).collapsed),
+      filter((collapsed) => collapsed),
+      map((collapsed) => MapUiActions.changeUiElementsVisibility({hideAllUiElements: collapsed, hideUiToggleButton: false})),
+    );
+  });
+
+  public setMapPageParameters$ = createEffect(
+    () => {
+      return this.actions$.pipe(
+        ofType(UrlActions.setMapPageParams),
+        concatLatestFrom(() => [
+          this.store.select(selectQueryParams),
+          this.store.select(selectMainPage),
+          this.store.select(selectKeepTemporaryUrlParams),
+        ]),
+        filter(([, , mainPage]) => mainPage === MainPage.Maps),
+        map(([{params}, currentParams, _, keepTemporaryUrlParams]) => {
+          let adjustedAndCurrentParams: {params: Params; currentParams: Params} = {params, currentParams};
+          if (
+            !keepTemporaryUrlParams &&
+            Object.keys(currentParams).some((paramKey) => MapConstants.TEMPORARY_URL_PARAMS.includes(paramKey))
+          ) {
+            // remove temporary parameters
+            const paramsToRemove = MapConstants.TEMPORARY_URL_PARAMS.reduce((prev, curr) => ({...prev, [curr]: null}), {});
+            const adjustedParams: Params = {
+              ...params,
+              ...paramsToRemove,
+            };
+            adjustedAndCurrentParams = {params: adjustedParams, currentParams};
+          }
+          return adjustedAndCurrentParams;
+        }),
+        filter(({params, currentParams}) => !UrlUtils.areParamsEqual(params, currentParams)),
+        switchMap(({params}) => {
+          return this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: params,
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }),
+      );
+    },
+    {dispatch: false},
+  );
+
+  public keepTemporaryUrlParameters$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(SearchActions.setSearchApiError, SearchActions.handleEmptyResultsFromUrlSearch, SearchActions.handleInvalidParameters),
+      map(() => {
+        return UrlActions.keepTemporaryUrlParameters();
+      }),
+    );
+  });
+}

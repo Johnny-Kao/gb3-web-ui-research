@@ -1,0 +1,29 @@
+@use 'mixins/helpers.mixin' as mixins;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'variables/z-index-variables' as z-index-variables;
+@use 'variables/map-layout-variables' as map-layout-variables;
+
+.app {
+  .app__navbar {
+    top: 0;
+    position: sticky;
+    width: 100%;
+    display: block;
+    height: map-layout-variables.$navbar-height;
+    overflow: hidden;
+    @include mixins.hide-on-small-screens;
+    & {
+      z-index: z-index-variables.$navbar;
+    }
+  }
+
+  .app__headless-page {
+    height: 100vh;
+  }
+
+  .app__scrollbar-width-calculation {
+    position: fixed;
+    top: 0;
+    left: 0;
+  }
+}

@@ -1,0 +1,34 @@
+<div
+  class="basemap-selection-list"
+  [class.basemap-selection-list--mobile]="screenMode() === 'mobile'"
+  [class.basemap-selection-list--desktop]="screenMode() !== 'mobile'"
+>
+  @for (availableBasemap of availableBasemaps; track availableBasemap) {
+    <button
+      mat-flat-button
+      (click)="switchBasemap(availableBasemap.id)"
+      class="basemap-selection-list__item"
+      [attr.aria-label]="availableBasemap.title"
+      [class.basemap-selection-list__item--active]="availableBasemap.id === activeBasemapId()"
+    >
+      @switch (availableBasemap.type) {
+        @case ('wms') {
+          <img
+            [alt]="availableBasemap.title"
+            [src]="availableBasemap.id | basemapImageLink"
+            class="basemap-selection-list__item__image"
+            height="48"
+            width="96"
+            [aria-label]="availableBasemap.title"
+          />
+        }
+        @case ('blank') {
+          <span class="basemap-selection-list__item__image basemap-selection-list__item__image--blank"></span>
+        }
+      }
+      <span class="basemap-selection-list__item__title" aria-hidden="true">
+        {{ availableBasemap.title }}
+      </span>
+    </button>
+  }
+</div>

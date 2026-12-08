@@ -1,0 +1,56 @@
+// CSS GLOBAL
+@use '@angular/material' as mat;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'mixins/helpers.mixin' as mixins;
+
+/* Theme
+========================== */
+
+// For usage, refer to: https://material.angular.io/guide/theming
+$zh-blue-theme: mat.m2-define-light-theme(
+  (
+    color: (
+      primary: ktzh-variables.$zh-primary-blue,
+      accent: ktzh-variables.$zh-accent,
+      warn: ktzh-variables.$zh-warn,
+    ),
+    typography: ktzh-variables.$zh-typography-config,
+  )
+);
+
+$zh-cyan-theme: mat.m2-define-light-theme(
+  (
+    color: (
+      primary: ktzh-variables.$zh-primary-cyan,
+      accent: ktzh-variables.$zh-accent,
+      warn: ktzh-variables.$zh-warn,
+    ),
+    typography: ktzh-variables.$zh-typography-config,
+  )
+);
+
+// Emit theme-dependent styles for common features used across multiple components.
+@include mat.elevation-classes();
+@include mat.app-background();
+// `mat.typography-hierarchy()` already emits all component typography CSS once, globally, for
+// the (single, shared) $zh-typography-config used by both themes. The per-theme
+// `mat.all-component-typographies($theme)` calls below were therefore emitting fully duplicate
+// typography CSS a second (blue) and third (cyan) time - removed as dead weight.
+@include mat.typography-hierarchy(ktzh-variables.$zh-typography-config);
+
+body {
+  --mat-app-background-color: #fff;
+  @include mat.all-component-themes($zh-blue-theme);
+  @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-primary-blue, 'primary');
+  @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-primary-light-blue, 'primary-light');
+  @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-secondary-accent-blue, 'secondary-accent');
+  @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-accent, 'accent');
+  @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-warn, 'warn');
+
+  &.body--is-intranet {
+    @include mat.all-component-themes($zh-cyan-theme);
+    @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-primary-cyan, 'primary');
+    @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-primary-light-cyan, 'primary-light');
+    @include mixins.define-css-vars-for-palette(ktzh-variables.$zh-secondary-accent-cyan, 'secondary-accent');
+  }
+}

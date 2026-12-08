@@ -1,0 +1,49 @@
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'variables/z-index-variables' as z-index-variables;
+@use 'variables/map-layout-variables' as map-layout-variables;
+
+:host {
+  // the host must not introduce a box of its own, otherwise the card cannot resolve its height against the surrounding container
+  display: contents;
+}
+
+.map-overlay {
+  height: 100%;
+  border-radius: 0;
+  padding-top: 0;
+  z-index: z-index-variables.$map-overlay;
+  display: flex;
+  flex-direction: column;
+  width: calc(#{map-layout-variables.$map-overlay-width} + #{map-layout-variables.$map-overlay-width-adjustment});
+
+  &.map-overlay--right {
+    // fills the height of the side bar column while its width stays content/state driven
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .map-overlay__header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+
+    .map-overlay__header__title {
+      flex-grow: 1;
+      margin-bottom: 0;
+    }
+  }
+
+  .map-overlay__content {
+    flex: 1;
+    overflow: hidden scroll;
+  }
+
+  .map-overlay__print-button {
+    width: 80%;
+    max-width: 420px;
+    margin: 8px;
+    min-height: 36px;
+    align-self: center;
+    font-size: small;
+  }
+}

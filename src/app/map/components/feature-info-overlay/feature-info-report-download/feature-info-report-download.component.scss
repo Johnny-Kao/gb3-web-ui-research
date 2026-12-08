@@ -1,0 +1,12 @@
+@use 'mixins/material.mixin' as mat-mixins;
+@use 'functions/helper.function' as functions;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+
+.map-overlay__report__description {
+  margin-bottom: 8px;
+}
+
+.map-overlay__report__download-button__container {
+  display: flex;
+  justify-content: center;
+}

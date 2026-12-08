@@ -1,0 +1,255 @@
+@use 'mixins/helpers.mixin' as mixins;
+@use 'mixins/material.mixin' as material-mixins;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'variables/map-layout-variables' as map-layout-variables;
+@use 'variables/z-index-variables' as z-index-variables;
+
+:host ::ng-deep {
+  .map-management__button {
+    @include mixins.tool-button-mobile;
+    @include mixins.map-element-box-shadow;
+  }
+
+  /*
+   * We are setting the z-index for all direct children to 1 to ensure that the elements are above the map. The map itself has a z-index of 0.
+   * This is a workaround to ensure that the TAB order works as expected so that the elements within the map container are last in the TAB order.
+   */
+  .map-container .mat-drawer-content > * {
+    z-index: z-index-variables.$map-ui-element;
+  }
+}
+
+.map-container {
+  height: calc(100vh - #{map-layout-variables.$navbar-height}); // subtracts height of navbar
+  position: relative;
+  $minimal-bottom-height: map-layout-variables.$esri-attribution-widget-height;
+
+  @supports (height: 100dvh) {
+    height: calc(100dvh - #{map-layout-variables.$navbar-height}); // subtracts height of navbar
+  }
+
+  &--mobile {
+    position: absolute;
+    height: 100%;
+    width: 100%;
+  }
+
+  .map-container__map-element--hidden {
+    display: none !important;
+  }
+
+  .map-container__map-controls {
+    position: absolute;
+    bottom: calc(12px + $minimal-bottom-height);
+    right: 12px;
+    pointer-events: none;
+  }
+
+  .map-container__overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    z-index: z-index-variables.$map-overlay;
+  }
+
+  .map-container__all-map-items-container {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    bottom: calc(12px + $minimal-bottom-height);
+    width: map-layout-variables.$map-overlay-width;
+    pointer-events: none;
+
+    @include mixins.hide-on-small-screens;
+
+    .map-container__all-map-items-container__inner-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+
+      .map-container__all-map-items-container__inner-container__active-map-items {
+        @include mixins.map-element-box-shadow;
+        display: flex;
+        // max height is 50% subtracted by the divider height between this element and the map data catalogue (12px / 2)
+        max-height: calc(50% - 6px);
+        pointer-events: all;
+
+        &--maximized {
+          max-height: 100%;
+          overflow-y: hidden;
+        }
+      }
+
+      .map-container__all-map-items-container__inner-container__divider {
+        min-height: 12px;
+      }
+
+      .map-container__all-map-items-container__inner-container__map-data-catalogue {
+        @include mixins.map-element-box-shadow;
+        display: flex;
+        overflow-y: hidden;
+        pointer-events: all;
+
+        &--minimized {
+          overflow-y: visible;
+        }
+      }
+    }
+  }
+
+  .map-container__legend-button {
+    @include mixins.map-element-box-shadow;
+    @include mixins.hide-on-small-screens;
+    @include material-mixins.mat-icon-custom-svg-size(16px);
+
+    & {
+      position: absolute;
+      top: 12px;
+      left: calc(24px + #{map-layout-variables.$map-overlay-width});
+      height: 48px;
+      width: map-layout-variables.$legend-button-width;
+      background-color: ktzh-variables.$zh-background-color;
+    }
+  }
+
+  .map-container__map-attribute-filter {
+    @include mixins.map-element-box-shadow;
+    max-height: 30vh;
+    overflow-y: hidden;
+    z-index: z-index-variables.$map-attribute-filter;
+    position: absolute;
+    top: 132px; // starting at the first 'active map item' position
+    left: calc(24px + #{map-layout-variables.$map-overlay-width});
+  }
+
+  .map-container__bottom-sheet-overlay {
+    pointer-events: none;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 100%;
+  }
+
+  .map-container__search-window {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    bottom: 85px;
+    pointer-events: none;
+    width: clamp(
+      #{map-layout-variables.$search-window-min-width},
+      calc(
+        100% -
+          (
+            #{map-layout-variables.$map-overlay-width} + #{map-layout-variables.$element-margin} +
+              #{map-layout-variables.$legend-button-width} + #{map-layout-variables.$element-margin}
+          ) -
+          12px
+      ),
+      #{map-layout-variables.$search-window-width}
+    );
+
+    &--mobile {
+      bottom: 12px + $minimal-bottom-height;
+      top: auto;
+      left: 12px;
+      width: auto;
+    }
+  }
+
+  .map-container__map-tools {
+    position: absolute;
+    top: 88px; // calculated from figma (86px) and adjusted for the problematic height calculation of the search bar
+    right: 12px;
+
+    &--mobile {
+      left: 12px;
+      right: unset;
+      top: 12px;
+    }
+  }
+
+  .map-container__all-map-items-container--mobile {
+    position: absolute;
+    bottom: 100px;
+    background-color: ktzh-variables.$zh-background-color;
+
+    &--right {
+      right: 12px;
+    }
+
+    &--left {
+      left: 12px;
+    }
+  }
+
+  .map-container__data-download-status-queue {
+    @include mixins.map-element-box-shadow;
+    z-index: z-index-variables.$data-download-order-queue;
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translate(-50%, 0);
+  }
+
+  .map-container__map {
+    position: relative;
+    z-index: z-index-variables.$map-container;
+  }
+}
+
+@media print {
+  .map-container {
+    display: none;
+  }
+}
+
+.overlays {
+  --side-bar-width: calc(#{map-layout-variables.$map-overlay-width} + #{map-layout-variables.$map-overlay-width-adjustment});
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  // the layer itself must not intercept map interactions; children opt back in
+  pointer-events: none;
+}
+
+.main-overlays {
+  position: relative;
+  height: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.sidebar-right-overlays {
+  // the side bar is sized by its content (i.e. the currently visible overlay) and thus collapses to zero width if there is none
+  position: relative;
+  height: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+
+  .sidebar-right-overlays__item {
+    // the hosts must not introduce boxes of their own, otherwise the hidden ones would claim space within the column
+    display: contents;
+  }
+}
+
+.overlays--sidebar-open {
+  .main-overlays {
+    flex: 0 0 auto;
+    width: max(calc(100% - var(--side-bar-width)), #{map-layout-variables.$minimum-main-overlay-width});
+  }
+
+  .sidebar-right-overlays {
+    position: absolute;
+    inset: 0 0 0 auto;
+  }
+}

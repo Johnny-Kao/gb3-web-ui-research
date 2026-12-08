@@ -1,0 +1,401 @@
+@use '@angular/material' as mat;
+
+/**
+  Kt. ZH Design System
+  https://www.figma.com/file/d6Pv21UVUbnBs3AdcZijHmbN/KTZH-Design-System
+ */
+
+/* Base colors
+========================== */
+
+$zh-active-blue: #009ee0;
+$zh-blue: #0070b4;
+$zh-darkblue: #00407c;
+$zh-midnightblue: #002547;
+$zh-darkcyan: #004748;
+$zh-cyan: #00797b;
+$zh-active-cyan: #00abae;
+$zh-green: #1a7f1f;
+$zh-red: #d93c1a;
+$zh-bordeaux: #b01657;
+$zh-magenta: #d40053;
+$zh-violet: #7f3da7;
+$zh-light-grey: #f0f0f0; // 6% black
+$zh-black20: #cccccc; // todo: the palettes don't match up with figma?
+$zh-black40: #999999;
+$zh-black50: #808080;
+$zh-black60: #666666;
+$zh-black80: #323232;
+$zh-black100: #000000;
+$zh-white: #ffffff;
+$zh-print-white: #ffffff;
+$zh-print-black: #000000;
+$zh-disabled-foreground-color: $zh-black40;
+
+/* Color variables
+========================== */
+
+$zh-foreground-color: $zh-black100;
+$zh-background-color: $zh-white;
+$zh-border-color: $zh-black40;
+
+/* Layout variables
+========================== */
+
+$zh-border-radius: 1px;
+
+$zh-layout-max-content-width: 1166px; // defines the max width the content should have (e.g. in sections)
+$zh-filter-dialog-width: 80vw;
+$zh-filter-dialog-max-width: 956px;
+
+/* Palettes
+========================== */
+
+// generated using http://mcg.mbitson.com
+
+$zh-lightblue-palette: (
+  50: #e0eef6,
+  100: #b3d4e9,
+  200: #80b8da,
+  300: #4d9bcb,
+  400: #2685bf,
+  500: $zh-blue,
+  600: #0068ad,
+  700: #005da4,
+  800: #00539c,
+  900: #00418c,
+  A100: #b8d4ff,
+  A200: #85b4ff,
+  A400: #5295ff,
+  A700: #3985ff,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #000000,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #000000,
+    A700: #ffffff,
+  ),
+);
+
+$zh-blue-palette: (
+  50: #e0e8ef,
+  100: #b3c6d8,
+  200: #80a0be,
+  300: #4d79a3,
+  400: #265d90,
+  500: $zh-darkblue,
+  600: #003a74,
+  700: #003269,
+  800: #002a5f,
+  900: $zh-midnightblue,
+  A100: #80a1ff,
+  A200: #4d7cff,
+  A400: #1a57ff,
+  A700: #0044ff,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #ffffff,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #ffffff,
+    A400: #ffffff,
+    A700: #ffffff,
+  ),
+);
+
+$zh-active-blue-palette: (
+  50: #e0f3fb,
+  100: #b3e2f6,
+  200: #80cff0,
+  300: #4dbbe9,
+  400: #26ade5,
+  500: $zh-active-blue,
+  600: #0096dc,
+  700: #008cd8,
+  800: #0082d3,
+  900: #0070cb,
+  A100: #f3f9ff,
+  A200: #c0dfff,
+  A400: #8dc5ff,
+  A700: #74b9ff,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #000000,
+    400: #000000,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #000000,
+    A700: #000000,
+  ),
+);
+
+$zh-black100-palette: (
+  5: #f7f7f7,
+  25: #e4e4e4,
+  50: #e0e0e0,
+  75: #cfcfcf,
+  100: #b3b3b3,
+  200: #808080,
+  300: #4d4d4d,
+  400: #262626,
+  500: $zh-black100,
+  600: #000000,
+  700: #000000,
+  800: #000000,
+  900: #000000,
+  A100: #a6a6a6,
+  A200: #8c8c8c,
+  A400: #737373,
+  A700: #666666,
+  contrast: (
+    5: #000000,
+    25: #000000,
+    50: #000000,
+    75: #000000,
+    100: #000000,
+    200: #000000,
+    300: #ffffff,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #ffffff,
+    A700: #ffffff,
+  ),
+);
+
+$zh-bordeaux-palette: (
+  50: #f6e3eb,
+  100: #e7b9cd,
+  200: #d88bab,
+  300: #c85c89,
+  400: #bc3970,
+  500: $zh-bordeaux,
+  600: #a9134f,
+  700: #a01046,
+  800: #970c3c,
+  900: #87062c,
+  A100: #ffb4c6,
+  A200: #ff819f,
+  A400: #ff4e77,
+  A700: #ff3564,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #000000,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #000000,
+    A700: #ffffff,
+  ),
+);
+
+$zh-lightcyan-palette: (
+  50: '#e0efef',
+  100: '#b3d7d7',
+  200: '#80bcbd',
+  300: '#4da1a3',
+  400: '#268d8f',
+  500: $zh-cyan,
+  600: '#007173',
+  700: '#006668',
+  800: '#005c5e',
+  900: '#00494b',
+  A100: '#7ffbff',
+  A200: '#4cf9ff',
+  A400: '#19f7ff',
+  A700: '#00f6fe',
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #000000,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #000000,
+    A700: #000000,
+  ),
+);
+
+$zh-active-cyan-palette: (
+  50: #e0f5f5,
+  100: #b3e6e7,
+  200: #80d5d7,
+  300: #4dc4c6,
+  400: #26b8ba,
+  500: $zh-active-cyan,
+  600: #00a4a7,
+  700: #009a9d,
+  800: #009194,
+  900: #008084,
+  A100: #b1fcff,
+  A200: #7efbff,
+  A400: #4bf9ff,
+  A700: #31f8ff,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #000000,
+    400: #000000,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #000000,
+    A700: #000000,
+  ),
+);
+
+$zh-cyan-palette: (
+  50: #e0efef,
+  100: #b3d7d7,
+  200: #80bcbd,
+  300: #4da1a3,
+  400: #268d8f,
+  500: #00797b,
+  600: #007173,
+  700: #006668,
+  800: #005c5e,
+  900: #00494b,
+  A100: #7ffbff,
+  A200: #4cf9ff,
+  A400: #19f7ff,
+  A700: #00f6fe,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #000000,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #000000,
+    A700: #000000,
+  ),
+);
+
+/* Theme palettes
+========================== */
+$zh-primary-blue: mat.m2-define-palette($zh-blue-palette);
+$zh-primary-cyan: mat.m2-define-palette($zh-cyan-palette);
+
+$zh-primary-light-blue: mat.m2-define-palette($zh-lightblue-palette);
+$zh-primary-light-cyan: mat.m2-define-palette($zh-lightcyan-palette);
+
+$zh-accent: mat.m2-define-palette($zh-black100-palette);
+$zh-warn: mat.m2-define-palette($zh-bordeaux-palette);
+
+// another theme palette used as an alternative color
+$zh-secondary-accent-blue: mat.m2-define-palette($zh-active-blue-palette);
+$zh-secondary-accent-cyan: mat.m2-define-palette($zh-active-cyan-palette);
+
+/* Typography
+========================== */
+$zh-font-family: Inter, Arial, Helvetica, sans-serif;
+$zh-font-family-bold: 'Inter Black', Arial, Helvetica, sans-serif;
+// For usage, refer to: https://material.angular.io/guide/typography
+/// see: https://m2.material.io/design/typography/the-type-system.html#type-scale
+$material-default-sizes: (
+  font-size: (
+    headline-6: 20px,
+    headline-5: 24px,
+    headline-4: 34px,
+    headline-3: 48px,
+    headline-2: 60px,
+    headline-1: 96px,
+  ),
+  line-height: (
+    headline-6: 1,
+    headline-5: 1,
+    headline-4: 1,
+    headline-3: 1,
+    headline-2: 1,
+    headline-1: 1,
+  ),
+  font-weight: (
+    headline-6: 500,
+    headline-5: 400,
+    headline-4: 400,
+    headline-3: 400,
+    headline-2: 400,
+    headline-1: 400,
+  ),
+  letter-spacing: (
+    headline-6: 0.25px,
+    headline-5: normal,
+    headline-4: 0.25px,
+    headline-3: normal,
+    headline-2: normal,
+    headline-1: normal,
+  ),
+);
+
+@function get-typography-override($headline) {
+  @return mat.m2-define-typography-level(
+    $font-size: map-get(map-get($material-default-sizes, font-size), $headline),
+    $line-height: map-get(map-get($material-default-sizes, line-height), $headline),
+    $font-weight: map-get(map-get($material-default-sizes, font-weight), $headline),
+    $letter-spacing: map-get(map-get($material-default-sizes, letter-spacing), $headline),
+    $font-family: $zh-font-family-bold
+  );
+}
+
+$zh-typography-config: mat.m2-define-typography-config(
+  // define headline overrides
+  $headline-6: get-typography-override(headline-6),
+  $headline-5: get-typography-override(headline-5),
+  $headline-4: get-typography-override(headline-4),
+  $headline-3: get-typography-override(headline-3),
+  $headline-2: get-typography-override(headline-2),
+  $headline-1: get-typography-override(headline-1),
+  $font-family: $zh-font-family // Define default family, used in non-headlines and e.g. buttons
+);

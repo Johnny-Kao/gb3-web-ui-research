@@ -1,0 +1,123 @@
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'mixins/helpers.mixin' as mixins;
+@use 'mixins/material.mixin' as mat-mixins;
+@use 'functions/helper.function' as functions;
+
+:host ::ng-deep .map-data-catalogue__content__items__item {
+  @include mat-mixins.mat-expansion-panel-remove-content-indent;
+}
+
+.result-group {
+  .result-group__container {
+    overflow-y: auto;
+    max-height: 20vh;
+
+    &--mobile {
+      max-height: unset;
+    }
+
+    .result-group-list {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+
+      .result-group-list__list-item {
+        list-style-type: none;
+      }
+    }
+
+    .result-group__container__element {
+      width: 100%;
+      border: none;
+      background-color: unset;
+      color: ktzh-variables.$zh-black100;
+      padding: 0;
+
+      .result-group__container__element__container {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      .result-group__container__element__text {
+        font-size: 14px;
+        line-height: 20px;
+        letter-spacing: 0.25px;
+        font-family: ktzh-variables.$zh-font-family;
+      }
+
+      .result-group__container__element__header {
+        font-weight: bold;
+        padding: 5px 5px 0 5px;
+      }
+
+      .result-group__container__element__content {
+        padding: 5px;
+        text-align: start;
+      }
+
+      .result-group__container__element__button {
+        display: flex;
+        padding: 5px;
+        width: 100%;
+        border: none;
+        background-color: unset;
+        cursor: pointer;
+        color: ktzh-variables.$zh-black100;
+
+        .result-group__container__element__button__icon {
+          padding: 12px;
+        }
+
+        &:hover {
+          background-color: ktzh-variables.$zh-light-grey;
+        }
+      }
+
+      .result-group__container__element__link {
+        display: flex;
+        padding: 5px;
+        height: 48px;
+        text-decoration: none;
+        color: unset;
+        margin: 0 1px;
+
+        .result-group__container__element__link__icon-wrapper {
+          padding: 12px;
+
+          .result-group__container__element__link__icon-wrapper__icon {
+            align-self: center;
+            rotate: -45deg;
+            color: functions.get-color-from-palette('primary', 500);
+          }
+        }
+
+        &:hover {
+          background-color: ktzh-variables.$zh-light-grey;
+        }
+      }
+
+      .result-group__container__element__map-content__image {
+        height: 32px;
+        width: 32px;
+        align-self: center;
+        margin-right: 8px;
+        border-radius: 4px;
+      }
+
+      .result-group__container__element__map-content__title {
+        @include mixins.single-line-text;
+        margin-right: auto;
+        margin-top: auto;
+        margin-bottom: auto;
+      }
+
+      &:hover.search-result-group__container__element--interactive {
+        cursor: pointer;
+        background-color: ktzh-variables.$zh-light-grey;
+      }
+    }
+  }
+}

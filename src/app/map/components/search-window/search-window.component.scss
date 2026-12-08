@@ -1,0 +1,22 @@
+@use 'functions/helper.function' as functions;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'mixins/helpers.mixin' as mixins;
+@use 'mixins/material.mixin' as mat-mixins;
+@use 'variables/z-index-variables' as z-index-variables;
+@use 'variables/map-layout-variables' as map-layout-variables;
+@use 'variables/search-bar-variables' as search-bar-variables;
+
+.search-window {
+  @include mixins.map-element-box-shadow;
+  width: 100%;
+  overflow: hidden;
+  height: search-bar-variables.$search-bar-height;
+}
+
+.search-window__results-container {
+  position: absolute;
+  top: search-bar-variables.$search-bar-height;
+  bottom: 0;
+  width: calc(100% - (#{map-layout-variables.$search-window-width} - #{map-layout-variables.$search-results-width}));
+  z-index: z-index-variables.$search-window-results;
+}

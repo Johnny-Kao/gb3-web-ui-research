@@ -1,0 +1,21 @@
+@use 'functions/helper.function' as functions;
+@use 'mixins/material.mixin' as mat-mixins;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+
+:host ::ng-deep .data-download-filter-dialog__wrapper__checkbox {
+  @include mat-mixins.mat-checkbox-override-accent-color(
+    functions.get-color-from-palette('secondary-accent'),
+    functions.get-contrast-color-from-palette('secondary-accent')
+  );
+}
+
+.data-download-filter-dialog {
+  width: ktzh-variables.$zh-filter-dialog-width;
+  max-width: ktzh-variables.$zh-filter-dialog-max-width;
+  padding: 20px 24px;
+
+  .data-download-filter-dialog__wrapper {
+    display: flex;
+    flex-flow: column;
+  }
+}

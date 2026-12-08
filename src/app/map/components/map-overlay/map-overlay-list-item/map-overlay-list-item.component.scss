@@ -1,0 +1,182 @@
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'mixins/helpers.mixin' as mixins;
+@use 'mixins/material.mixin' as mat-mixins;
+
+:host ::ng-deep .list-item__panel {
+  &.mat-expansion-panel {
+    @include mixins.no-box-shadow;
+  }
+
+  &.list-item--no-content-indent {
+    @include mat-mixins.mat-expansion-panel-remove-content-indent;
+  }
+}
+
+.list-item {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 24px;
+
+  // The panel precedes the header in the DOM (see template comment), but must appear below it visually.
+  .list-item__panel {
+    order: 1;
+  }
+
+  .list-item__header {
+    order: 0;
+    padding: 0;
+    background-color: ktzh-variables.$zh-light-grey;
+    min-height: 38px;
+    max-height: 38px;
+
+    &--no-background {
+      background-color: unset;
+
+      &:hover {
+        background-color: transparent !important;
+      }
+    }
+
+    &--disabled {
+      cursor: default;
+      color: ktzh-variables.$zh-disabled-foreground-color;
+      pointer-events: none;
+    }
+
+    .list-item__header__content {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      overflow: hidden;
+      width: 100%;
+      height: 38px;
+
+      .list-item__header__content__icon {
+        display: flex;
+        flex: 0 0 24px;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        margin: 0 12px;
+        order: 1;
+
+        &:empty {
+          display: none;
+        }
+      }
+
+      .list-item__header__content__toggle {
+        min-width: 24px;
+        max-width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        order: 0;
+
+        &--position-end {
+          margin-left: auto;
+          order: 4;
+        }
+      }
+
+      .list-item__header__content__title {
+        @include mixins.multiline-ellipsis(1);
+        font-family: ktzh-variables.$zh-font-family-bold;
+        width: 100%;
+        margin-top: auto;
+        margin-bottom: auto;
+        order: 2;
+      }
+
+      .list-item__header__content__info-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        min-height: 24px;
+        text-decoration: none;
+        color: inherit;
+        order: 3;
+
+        :hover {
+          color: ktzh-variables.$zh-black40;
+        }
+
+        .list-item__header__content__info-link__icon {
+          display: flex;
+          min-width: 24px;
+          max-width: 24px;
+          scale: 0.8;
+
+          @include mat-mixins.mat-icon-custom-svg-size(16px);
+        }
+      }
+    }
+  }
+
+  .list-item__content--has-border {
+    border-left: 1px solid #cccccb;
+    margin-left: 12px;
+  }
+}
+
+:host([data-nesting-level='1']) {
+  .list-item__content {
+    padding-left: 12px;
+
+    &.list-item__content--has-border {
+      padding-left: 22px;
+    }
+  }
+
+  &,
+  :host([data-nesting-level='3']) {
+    .list-item__header__content__title {
+      overflow: visible;
+      line-clamp: initial;
+      -webkit-line-clamp: initial;
+    }
+  }
+}
+
+:host([data-nesting-level='2']) {
+  .list-item__content {
+    padding-left: 36px;
+  }
+}
+
+:host([data-nesting-level='3']) {
+  .list-item__content {
+    padding-left: 24px;
+  }
+
+  .list-item__header__content {
+    margin-top: 8px;
+  }
+
+  .list-item__header__content__title {
+    font-size: 12px;
+  }
+}
+
+/**
+  The print overrides are important because the grey color used as header background is so light that it's not always
+  visible in print. We add borders to add a visual guidance as to which elements belong to each other.
+ */
+@media print {
+  .list-item {
+    border: 1px solid ktzh-variables.$zh-print-black;
+
+    .list-item__header {
+      border-bottom: 1px solid ktzh-variables.$zh-print-black;
+    }
+  }
+}
+
+:host ::ng-deep .list-item__panel .mat-expansion-panel-content .mat-expansion-panel-body {
+  padding-right: 0;
+  padding-left: 0;
+  padding-bottom: 0;
+}

@@ -1,0 +1,28 @@
+<div class="coordinate-scale-inputs" typedTourAnchor="map.navigation">
+  <div class="coordinate-scale-inputs__scale">
+    <data-input prefix="1:">
+      <input
+        [value]="scale()"
+        (input)="setScale($event)"
+        class="coordinate-scale-inputs__input"
+        data-test-id="input-map-scale"
+        type="text"
+        aria-label="Massstab anpassen"
+      />
+    </data-input>
+  </div>
+  <div class="coordinate-scale-inputs__coordinate">
+    <data-input>
+      <input
+        (input)="setMapCenterAndDrawHighlight($event)"
+        (keydown.enter)="setMapCenterAndDrawHighlight($event)"
+        [value]="mapCenter()"
+        class="coordinate-scale-inputs__input"
+        data-test-id="input-map-coordinates"
+        type="text"
+        aria-label="Koordinaten eingeben"
+      />
+    </data-input>
+  </div>
+  <map-rotation-button [rotation]="rotation()" />
+</div>

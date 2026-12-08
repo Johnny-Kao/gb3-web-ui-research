@@ -1,0 +1,20 @@
+<div>
+  <div>
+    <page-section background="primary" [pageTitle]="true">
+      <hero-header
+        heroText="Hier erhalten Sie eine Übersicht von Webanwendungen, die auf Geodaten des Kantons Zürich zugreifen."
+        heroTitle="Apps"
+      />
+    </page-section>
+
+    <page-section>
+      <link-grid-list>
+        @for (externalApp of externalApps(); track $index) {
+          <li link-grid-list-item [title]="externalApp.title" [url]="externalApp.appUrl">
+            <img class="app-image" [src]="externalApp.image.url" [alt]="externalApp.image.altText" />
+          </li>
+        }
+      </link-grid-list>
+    </page-section>
+  </div>
+</div>

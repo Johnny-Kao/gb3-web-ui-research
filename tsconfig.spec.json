@@ -1,0 +1,11 @@
+/* To learn more about this file see: https://angular.io/config/tsconfig. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/spec",
+    "types": ["@angular/localize", "vitest/globals", "vitest/importMeta"],
+    "lib": ["es2022", "dom", "esnext.disposable"]
+  },
+  "files": ["src/test-setup.ts", "src/app/testing/providers.ts"],
+  "include": ["src/**/*.spec.ts", "src/**/*.d.ts"]
+}

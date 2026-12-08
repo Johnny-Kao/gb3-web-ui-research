@@ -1,0 +1,10 @@
+@use 'material-icons/iconfont/filled.css'; /* we only import the filled icons to reduce bundle size */
+@use 'fonts';
+@use 'gb3-theme';
+@use 'headings';
+@use 'overrides/esri-overrides';
+@use 'overrides/material-overrides';
+
+body {
+  margin: 0;
+}

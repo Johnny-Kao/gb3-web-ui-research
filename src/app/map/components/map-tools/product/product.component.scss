@@ -1,0 +1,65 @@
+@use 'functions/helper.function' as functions;
+@use 'mixins/helpers.mixin' as mixins;
+@use 'mixins/material.mixin' as mat-mixins;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+
+:host ::ng-deep .product {
+  .product__checkbox {
+    @include mat-mixins.mat-checkbox-override-accent-color(
+      functions.get-color-from-palette('secondary-accent'),
+      functions.get-contrast-color-from-palette('secondary-accent')
+    );
+  }
+
+  .product__select.mat-mdc-form-field .mat-mdc-text-field-wrapper {
+    border-radius: ktzh-variables.$zh-border-radius;
+    background-color: ktzh-variables.$zh-background-color;
+  }
+
+  // The default Material label color (#898989 on this field's #e9e9e9 background) only reaches a contrast ratio of
+  // 2.88:1; darken it to comfortably clear the WCAG AA 4.5:1 minimum.
+  .product__select .mdc-floating-label {
+    color: ktzh-variables.$zh-black80;
+  }
+}
+
+.product {
+  height: 52px;
+  display: flex;
+  flex-direction: row;
+  padding: 12px 16px;
+  align-items: center;
+
+  .product__checkbox {
+    padding-right: 4px;
+
+    &--hidden {
+      visibility: hidden;
+    }
+  }
+
+  .product__description {
+    display: flex;
+    flex-direction: column;
+    margin-right: auto;
+
+    .product__description__header {
+      font-family: ktzh-variables.$zh-font-family-bold;
+      margin-bottom: 0;
+      @include mixins.multiline-ellipsis(1);
+    }
+
+    .product__description__content {
+      margin-bottom: 0;
+
+      .product__description__content__title {
+        color: ktzh-variables.$zh-black60;
+        padding-right: 4px;
+      }
+    }
+  }
+
+  .product__select {
+    min-width: 272px;
+  }
+}

@@ -1,0 +1,13 @@
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+
+.notification-indicator {
+  background: ktzh-variables.$zh-red;
+  width: 8px;
+  height: 8px;
+  position: absolute;
+  display: block;
+  z-index: 3;
+  top: 11px;
+  right: 11px;
+  border-radius: 50%;
+}

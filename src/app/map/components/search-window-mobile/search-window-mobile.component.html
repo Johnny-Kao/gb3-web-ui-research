@@ -1,0 +1,16 @@
+<div class="search-window-mobile">
+  <div class="search-window-mobile__searchbar">
+    <search-input
+      mode="mobile"
+      placeholderText="Suchen nach Adressen, Orten, Karten und mehr..."
+      [focusOnInit]="focusOnInit()"
+      (changeSearchTermEvent)="searchForTerm($event)"
+      (clearSearchTermEvent)="clearSearchTerm()"
+      (openFilterEvent)="openFilterMenu()"
+      [isAnyFilterActive]="isAnySearchFilterActive()"
+    />
+  </div>
+  <div class="search-window-mobile__results-container">
+    <result-groups [showMultiplePanels]="false" />
+  </div>
+</div>

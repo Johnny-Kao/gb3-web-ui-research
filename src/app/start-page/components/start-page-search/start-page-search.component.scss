@@ -1,0 +1,39 @@
+@use 'mixins/helpers.mixin' as mixins;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'variables/search-bar-variables' as search-bar-variables;
+
+.start-page-search {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .start-page-search__search-bar {
+    width: ktzh-variables.$zh-layout-max-content-width;
+    height: search-bar-variables.$search-bar-wrapper-height;
+  }
+
+  .start-page-search__results {
+    display: flex;
+    flex-direction: column;
+    padding-top: 40px;
+    gap: 12px;
+
+    &--mobile {
+      padding-top: 12px;
+    }
+  }
+}
+
+@media (max-width: calc(#{ktzh-variables.$zh-layout-max-content-width} + 48px)) {
+  .start-page-search {
+    .start-page-search__search-bar {
+      width: calc(100vw - 62px);
+
+      &--mobile {
+        width: calc(100vw - 24px);
+        height: 60px;
+      }
+    }
+  }
+}

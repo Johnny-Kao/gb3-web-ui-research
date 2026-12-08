@@ -1,0 +1,76 @@
+<ng-template #tableHeader let-tableHeader>
+  <th
+    (mouseenter)="onFeatureHoverStart(tableHeader.fid)"
+    (mouseleave)="onFeatureHoverEnd()"
+    (click)="toggleHighlightForFeature(tableHeader.fid, tableHeader.hasGeometry)"
+    [featureId]="tableHeader.fid"
+    [layerId]="layer().layer"
+    [topicId]="topicId()"
+    class="info-table__cell info-table__cell--header feature-info-content__feature-header"
+    [class.feature-info-content__feature-cell--highlighted]="highlightedFeatureId() === tableHeader.fid"
+    scope="col"
+    tableColumnIdentifier
+  >
+    <div class="feature-info-content__feature-header-content">
+      {{ tableHeader.displayValue.split(' ')[1] }}
+      <mat-radio-button
+        [value]="tableHeader.fid"
+        [disabled]="!tableHeader.hasGeometry"
+        [checked]="highlightedFeatureId() === tableHeader.fid"
+        (keydown.space)="marking.toggleWithKeyboard($event, tableHeader.fid)"
+        labelPosition="before"
+      >
+        Markieren:
+      </mat-radio-button>
+    </div>
+  </th>
+</ng-template>
+
+<ng-template #tableCell let-cellValue>
+  <td
+    (mouseenter)="onFeatureHoverStart(cellValue.fid)"
+    (mouseleave)="onFeatureHoverEnd()"
+    [featureId]="cellValue.fid"
+    [layerId]="layer().layer"
+    [topicId]="topicId()"
+    class="info-table__cell"
+    [class.feature-info-content__feature-cell--highlighted]="highlightedFeatureId() === cellValue.fid"
+    tableColumnIdentifier
+  >
+    @switch (cellValue.cellType) {
+      @case ('url') {
+        <a
+          class="feature-info-content__link"
+          [href]="cellValue.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          [title]="cellValue.displayValue"
+        >
+          {{ cellValue.displayValue }}
+        </a>
+      }
+      @case ('image') {
+        <a [href]="cellValue.url" target="_blank" rel="noopener noreferrer" [title]="cellValue.displayValue">
+          <img class="feature-info-content__image" [src]="cellValue.src" [alt]="cellValue.alt" width="200" height="200" />
+        </a>
+      }
+      @case ('text') {
+        {{ cellValue.displayValue }}
+      }
+    }
+  </td>
+</ng-template>
+
+<div class="feature-info-content">
+  <mat-radio-group [value]="highlightedFeatureId()">
+    <resizable-info-table
+      [attr.data-test-id]="'feature-result-' + topicId() + '-' + layer().layer"
+      [tableLabel]="`Informationen zu ${this.layer().title}`"
+      [tableData]="tableData()"
+      [tableHeaderTemplate]="tableHeader"
+      [tableCellTemplate]="tableCell"
+      (resizeStart)="onResizeHandlerResizeStart()"
+      (resizeEnd)="onResizeHandlerResizeEnd()"
+    />
+  </mat-radio-group>
+</div>

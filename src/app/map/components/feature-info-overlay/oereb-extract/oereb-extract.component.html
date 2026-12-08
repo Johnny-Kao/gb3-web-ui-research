@@ -1,0 +1,118 @@
+<ng-template #tableHeader let-tableHeader>
+  <th
+    (mouseenter)="onFeatureHoverStart()"
+    (mouseleave)="onFeatureHoverEnd()"
+    (click)="toggleHighlightForFeature()"
+    class="info-table__cell info-table__cell--header oereb-extract__table__feature-header"
+    [class.oereb-extract__table__feature-cell--highlighted]="isHighlighted()"
+    scope="col"
+  >
+    <div class="oereb-extract__table__feature-header-content">
+      {{ tableHeader.displayValue }}
+      <mat-radio-button
+        [value]="tableHeader.fid"
+        [checked]="isHighlighted()"
+        (keydown.space)="marking.toggleWithKeyboard($event, tableHeader.fid)"
+        labelPosition="before"
+      >
+        Markieren:
+      </mat-radio-button>
+    </div>
+  </th>
+</ng-template>
+
+<ng-template #tableCell let-cellValue>
+  <td
+    (mouseenter)="onFeatureHoverStart()"
+    (mouseleave)="onFeatureHoverEnd()"
+    class="info-table__cell"
+    [class.oereb-extract__table__feature-cell--highlighted]="isHighlighted()"
+    tableColumnIdentifier
+  >
+    <info-table-cell [cellValue]="cellValue" />
+  </td>
+</ng-template>
+
+<div class="oereb-extract">
+  <map-overlay-list-item [forceExpanded]="true" overlayTitle="ÖREB-Kataster">
+    <mat-icon class="feature-info-item-icon" header-icon>layers</mat-icon>
+
+    <div class="oereb-extract__static-link">
+      <a
+        [href]="staticExtractUrl()"
+        class="oereb-extract__static-link__button"
+        rel="noopener noreferrer"
+        target="_blank"
+        mat-raised-button
+        color="accent"
+      >
+        <mat-icon>download</mat-icon>
+        <span class="oereb-extract__static-link__button__label" matTooltip="ÖREB-Auszug" showTooltipIfTruncated>Auszug drucken</span>
+      </a>
+    </div>
+
+    <map-overlay-list-item [forceExpanded]="true" overlayTitle="Grundstücksinformationen" [hasBackgroundColor]="false">
+      <mat-icon class="feature-info-item-icon" header-icon>layers</mat-icon>
+
+      <div class="oereb-extract__table">
+        <mat-radio-group value="oereb">
+          <resizable-info-table
+            [tableData]="oerebCadastreData()"
+            tableLabel="Grundstücksinformationen"
+            [tableHeaderTemplate]="tableHeader"
+            [tableCellTemplate]="tableCell"
+            (resizeStart)="onResizeHandlerResizeStart()"
+            (resizeEnd)="onResizeHandlerResizeEnd()"
+          />
+        </mat-radio-group>
+      </div>
+    </map-overlay-list-item>
+
+    <map-overlay-list-item [forceExpanded]="true" overlayTitle="Zuständige Stelle" [hasBackgroundColor]="false">
+      <mat-icon class="feature-info-item-icon" header-icon>layers</mat-icon>
+
+      <div class="oereb-extract__table">
+        <resizable-info-table [tableData]="kboAndSurveyorData()" tableLabel="Zuständige Stelle" />
+      </div>
+    </map-overlay-list-item>
+
+    @if (concernedThemes().length > 0) {
+      <map-overlay-list-item [forceExpanded]="true" overlayTitle="Betroffene Themen" [hasBackgroundColor]="false" [hasBorder]="true">
+        <mat-icon class="feature-info-item-icon" header-icon>layers</mat-icon>
+        @for (theme of concernedThemes(); track $index) {
+          <map-overlay-list-item [forceExpanded]="true" [overlayTitle]="theme.name" [hasBackgroundColor]="false">
+            <mat-icon class="feature-info-item-icon" header-icon>layers</mat-icon>
+            @for (restriction of theme.restrictions; track $index) {
+              <oereb-info-list-map-overlay [listItem]="restriction" />
+            }
+            <oereb-info-list-map-overlay [listItem]="theme.generalInfo" />
+          </map-overlay-list-item>
+        }
+      </map-overlay-list-item>
+    }
+
+    <map-overlay-list-item [forceExpanded]="true" overlayTitle="Nicht betroffene Themen" [hasBackgroundColor]="false">
+      <mat-icon class="feature-info-item-icon" header-icon>layers</mat-icon>
+
+      <div class="feature-info-content" #containerNotConcernedThemes>
+        @if (notConcernedThemes().length > 0) {
+          <oereb-not-concerned-themes-list [listItems]="notConcernedThemes()" />
+        } @else {
+          Keine nicht betroffenen Themen.
+        }
+      </div>
+    </map-overlay-list-item>
+
+    <map-overlay-list-item [forceExpanded]="true" overlayTitle="Nicht verfügbare Themen" [hasBackgroundColor]="false">
+      <mat-icon class="feature-info-item-icon" header-icon>layers</mat-icon>
+
+      <div class="feature-info-content" #containerNotConcernedThemes>
+        @if (notAvailableThemes().length > 0) {
+          <oereb-not-concerned-themes-list [listItems]="notAvailableThemes()" />
+        } @else {
+          Keine nicht verfügbaren Themen.
+        }
+      </div>
+    </map-overlay-list-item>
+  </map-overlay-list-item>
+</div>

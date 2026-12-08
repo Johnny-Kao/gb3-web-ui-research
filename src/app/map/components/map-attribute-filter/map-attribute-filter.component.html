@@ -1,0 +1,28 @@
+@if (mapAttributeFiltersItem(); as mapAttributeFiltersItem) {
+  <mat-card appearance="raised" class="attribute-filter no-box-shadow" [class.attribute-filter--mobile]="screenMode() === 'mobile'">
+    <div class="attribute-filter__content" [class.attribute-filter__content--mobile]="screenMode() === 'mobile'">
+      @for (filterConfiguration of mapAttributeFiltersItem.settings.filterConfigurations; track filterConfiguration) {
+        <mat-card class="no-box-shadow">
+          <mat-card-header>
+            <mat-card-title>{{ filterConfiguration.name }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            @if (filterConfiguration.description) {
+              <p class="attribute-filter__content__text">{{ filterConfiguration.description }}</p>
+            }
+          </mat-card-content>
+          @for (filterValue of filterConfiguration.filterValues; track filterValue) {
+            <mat-checkbox
+              class="attribute-filter__content__checkbox"
+              [class.attribute-filter__content__checkbox--unchecked]="filterValue.isActive"
+              [checked]="!filterValue.isActive"
+              (change)="updateFilter(filterConfiguration.parameter, filterValue.name, $event.checked)"
+            >
+              {{ filterValue.name }}
+            </mat-checkbox>
+          }
+        </mat-card>
+      }
+    </div>
+  </mat-card>
+}

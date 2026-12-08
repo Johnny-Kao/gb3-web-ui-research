@@ -1,0 +1,8 @@
+@use 'functions/helper.function' as functions;
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+
+.feature-info-item {
+  &:first-of-type {
+    padding-top: 8px;
+  }
+}

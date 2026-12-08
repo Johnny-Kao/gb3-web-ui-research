@@ -1,0 +1,16 @@
+@use '@angular/material' as mat;
+
+/// returns the background color of the given palette and hue value
+@function get-color-from-palette($palette: 'primary', $hue: default) {
+  @return var(--palette-#{$palette}-#{$hue});
+}
+
+/// returns the contrast color of the given palette and hue value
+@function get-contrast-color-from-palette($palette: 'primary', $hue: default) {
+  @return get-color-from-palette($palette, $hue + '-contrast');
+}
+
+/// returns the rgba value for a HEX-encoded color
+@function convert-hex-to-rgba($hex, $alpha: 1) {
+  @return rgba(red($hex), green($hex), blue($hex), $alpha);
+}

@@ -1,0 +1,11 @@
+<button
+  (click)="openDownloadDialog()"
+  [disabled]="!hasDrawings()"
+  class="drawing-tools__button"
+  color="accent"
+  mat-icon-button
+  matTooltip="Zeichnungen herunterladen"
+  aria-label="Zeichnungen herunterladen"
+>
+  <mat-icon svgIcon="ktzh_download" />
+</button>

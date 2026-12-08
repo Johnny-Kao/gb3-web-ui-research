@@ -1,0 +1,61 @@
+@use 'variables/ktzh-design-variables' as ktzh-variables;
+@use 'mixins/helpers.mixin' as mixins;
+@use 'functions/helper.function' as functions;
+
+.accordion-item {
+  .accordion-item__content {
+    border-width: 1px 0;
+    border-color: ktzh-variables.$zh-white;
+    border-style: solid;
+    /* Use negative margin to overlap the borders. Hack? */
+    /* todo: The issue here is that for this to work, you'd also have to
+       * set border-bottom to none for all .accordion_item__content:not(:last-child)
+       * set the negative margin on .accordion_item + .accordion_item
+       -> That way, it would be properly faked. But it does not work because we cannot access the host container of the host, which would be the accordion?
+     */
+    margin-top: -1px;
+
+    &--dark {
+      border-color: ktzh-variables.$zh-black20;
+      color: ktzh-variables.$zh-black60;
+    }
+
+    &--grey {
+      border-color: ktzh-variables.$zh-black20;
+      background-color: functions.get-color-from-palette('accent', 25);
+    }
+
+    .accordion-item__content__header {
+      padding: 18px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 18px;
+
+      &--grey {
+        padding: 0 6px 0 12px;
+      }
+
+      &--opened {
+        color: ktzh-variables.$zh-black100;
+      }
+
+      &--light {
+        color: ktzh-variables.$zh-white;
+      }
+
+      .accordion-item__content__header__icon-wrapper {
+        display: flex;
+      }
+
+      .accordion-item__content__header__text {
+        @include mixins.multiline-ellipsis(1);
+      }
+    }
+
+    .accordion-item__content__body {
+      margin-bottom: 24px;
+    }
+  }
+}
