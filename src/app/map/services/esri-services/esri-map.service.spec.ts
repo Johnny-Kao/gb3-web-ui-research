@@ -430,6 +430,40 @@ describe('EsriMapService', () => {
     }
   });
 
+  it('retains equivalent time sublayers and refreshes only for changed selections', () => {
+    const extent = {start: new Date('2020-01-01T00:00:00Z'), end: new Date('2022-01-01T00:00:00Z')};
+    const item = createGb2WmsMapItemMock('time-layers', 4, true, 1, 'time-layers', false, extent, undefined, {
+      name: 'Year', dateFormat: 'YYYY', minimumDate: '2020', maximumDate: '2024',
+      alwaysMaxRange: false, sourceType: 'layer',
+      source: {layers: [
+        {layerName: 'layer0_time-layers', date: '2020'},
+        {layerName: 'layer1_time-layers', date: '2021'},
+        {layerName: 'layer2_time-layers', date: '2022'},
+      ]},
+    });
+    service = TestBed.inject(EsriMapService);
+    service.addGb2WmsLayer(item, 0);
+    const layer = mapMock.layers.find((entry) => entry.id === item.id) as WMSLayer;
+    const refresh = vi.spyOn(layer, 'refresh').mockImplementation(() => {});
+    const previous = layer.sublayers;
+    const original = previous.toArray();
+    expect(original.map((entry) => entry.name)).toEqual([
+      'layer3_time-layers', 'layer1_time-layers', 'layer0_time-layers',
+    ]);
+
+    service.setTimeSliderExtent({start: extent.start, end: new Date('2022-01-01T00:00:00Z')}, item);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(layer.sublayers).toBe(previous);
+
+    service.setTimeSliderExtent({start: new Date('2021-01-01T00:00:00Z'), end: new Date('2023-01-01T00:00:00Z')}, item);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(layer.sublayers.map((entry) => entry.name).toArray()).toEqual([
+      'layer3_time-layers', 'layer2_time-layers', 'layer1_time-layers',
+    ]);
+    expect(layer.sublayers.getItemAt(0)).toBe(original[0]);
+    expect(layer.sublayers.getItemAt(2)).toBe(original[1]);
+  });
+
   it('should remove an existing item', () => {
     const mapItem1 = createGb2WmsMapItemMock('mapOne');
     const mapItem2 = createGb2WmsMapItemMock('mapTwo');
