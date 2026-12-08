@@ -25,6 +25,19 @@ test.describe('Map operation', () => {
     const started = performance.now();
     await openUrlWithCoordinates('2685889', '1250981');
     await page.waitForLoadState('networkidle');
+    const resources = await page.evaluate(() => {
+      const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      const local = entries.filter((entry) => new URL(entry.name).origin === location.origin);
+      const code = local.filter((entry) => /\.(?:m?js|css)$/.test(new URL(entry.name).pathname));
+      return {
+        codeRequests: code.length,
+        codeDecodedBytes: code.reduce((total, entry) => total + entry.decodedBodySize, 0),
+        codeTransferBytes: code.reduce((total, entry) => total + entry.transferSize, 0),
+        localRequests: local.length,
+        localTransferBytes: local.reduce((total, entry) => total + entry.transferSize, 0),
+      };
+    });
+    console.log('GB3_STARTUP_RESOURCES ' + JSON.stringify(resources));
     const initialCapabilities = capabilities.length;
     console.log('GB3_BASEMAP_METRIC ' + JSON.stringify({phase: 'initial', count: initialCapabilities, elapsedMs: performance.now() - started, services: capabilities}));
     const expectedInitial = Number(process.env['GB3_EXPECT_INITIAL_CAPABILITIES'] ?? '1');
