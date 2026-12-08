@@ -12,6 +12,14 @@ test.describe('Attribute filters', () => {
     await useHar();
     captureConsole();
 
+    const images: {service: string; url: string; timestamped: boolean}[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.hostname === 'wms.zh.ch' && [...url.searchParams].some(([key, value]) =>
+        key.toLowerCase() === 'request' && value.toLowerCase() === 'getmap')) {
+        images.push({service: url.pathname, url: url.toString(), timestamped: url.searchParams.has('_ts')});
+      }
+    });
     await openUrlWithCoordinates('2702604', '1241901');
 
     await selectTopic('Raumplanung, Zonenpläne');
@@ -38,6 +46,15 @@ test.describe('Attribute filters', () => {
       page.getByText('Andere').click({force: true}),
     ]);
     expect(request2).toBeTruthy();
+    await page.waitForLoadState('networkidle');
+    const firstThematic = images.find((image) => image.service === '/StatGebAlterZH');
+    expect(firstThematic).toBeDefined();
+    console.log('GB3_WMS_METRIC ' + JSON.stringify({
+      firstThematicTimestamped: firstThematic?.timestamped,
+      imageRequests: images.length,
+      duplicateExactUrls: images.length - new Set(images.map((image) => image.url)).size,
+      basemapRequests: images.filter((image) => image.service === '/ARElkBackgroundZH').length,
+    }));
   });
 
   describeA11y(() => {
