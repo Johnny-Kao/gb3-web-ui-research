@@ -341,6 +341,68 @@ describe('EsriMapService', () => {
     });
   });
 
+  it('does not construct a duplicate WMS layer when the item already exists', () => {
+    const item = createGb2WmsMapItemMock('duplicate', 2);
+    service = TestBed.inject(EsriMapService);
+    const createLayer = vi.spyOn(service as unknown as {createWmsLayer: () => WMSLayer}, 'createWmsLayer');
+    service.addGb2WmsLayer(item, 0);
+    const original = mapMock.layers.find((layer) => layer.id === item.id);
+    service.addGb2WmsLayer(item, 0);
+
+    expect(createLayer).toHaveBeenCalledTimes(1);
+    expect(mapMock.layers.find((layer) => layer.id === item.id)).toBe(original);
+    expect(mapMock.layers.filter((layer) => layer.id === item.id).length).toBe(1);
+    createLayer.mockRestore();
+  });
+
+  it('does not refresh WMS for unchanged effective attribute parameters', () => {
+    const item = createGb2WmsMapItemMock('filtered', 1);
+    service = TestBed.inject(EsriMapService);
+    service.addGb2WmsLayer(item, 0);
+    const layer = mapMock.layers.find((entry) => entry.id === item.id) as WMSLayer;
+    const refresh = vi.spyOn(layer, 'refresh').mockImplementation(() => {});
+    layer.customLayerParameters = {existing: 'retained'};
+
+    service.setAttributeFilters([{name: 'filter', value: 'a'}], item);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(layer.customLayerParameters).toEqual({existing: 'retained', filter: 'a'});
+    const original = layer.customLayerParameters;
+
+    service.setAttributeFilters([{name: 'filter', value: 'a'}], item);
+    service.setAttributeFilters([{name: 'filter', value: 'b'}, {name: 'filter', value: 'a'}], item);
+    service.setAttributeFilters([], item);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(layer.customLayerParameters).toBe(original);
+
+    service.setAttributeFilters([{name: 'filter', value: 'b'}], item);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(layer.customLayerParameters).toEqual({existing: 'retained', filter: 'b'});
+  });
+
+  it('does not refresh WMS when a changed date maps to the same formatted time parameters', () => {
+    const initial = {start: new Date(2024, 0, 1), end: new Date(2025, 0, 1)};
+    const item = createGb2WmsMapItemMock('time', 1, true, 1, 'time', false, initial, undefined, {
+      name: 'Year',
+      dateFormat: 'YYYY',
+      minimumDate: '2020',
+      maximumDate: '2030',
+      alwaysMaxRange: false,
+      sourceType: 'parameter',
+      source: {startRangeParameter: 'from', endRangeParameter: 'to', layerIdentifiers: []},
+    });
+    service = TestBed.inject(EsriMapService);
+    service.addGb2WmsLayer(item, 0);
+    const layer = mapMock.layers.find((entry) => entry.id === item.id) as WMSLayer;
+    const refresh = vi.spyOn(layer, 'refresh').mockImplementation(() => {});
+    expect(layer.customLayerParameters).toEqual({from: '2024', to: '2025'});
+
+    service.setTimeSliderExtent({start: new Date(2024, 5, 1), end: new Date(2025, 5, 1)}, item);
+    expect(refresh).not.toHaveBeenCalled();
+    service.setTimeSliderExtent({start: new Date(2023, 0, 1), end: new Date(2025, 0, 1)}, item);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(layer.customLayerParameters).toEqual({from: '2023', to: '2025'});
+  });
+
   it('should remove an existing item', () => {
     const mapItem1 = createGb2WmsMapItemMock('mapOne');
     const mapItem2 = createGb2WmsMapItemMock('mapTwo');
