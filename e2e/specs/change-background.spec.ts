@@ -25,6 +25,14 @@ test.describe('Map operation', () => {
     const started = performance.now();
     await openUrlWithCoordinates('2685889', '1250981');
     await page.waitForLoadState('networkidle');
+    const timing = await page.evaluate(() => {
+      const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      const theme = resources.find((entry) => new URL(entry.name).pathname.endsWith('/assets/esri-theme/light/main.css'));
+      return {themeStart: theme?.startTime, themeEnd: theme?.responseEnd,
+        themeRequests: resources.filter((entry) => new URL(entry.name).pathname.endsWith('/assets/esri-theme/light/main.css')).length};
+    });
+    expect(timing.themeRequests).toBe(1);
+    console.log('GB3_THEME_METRIC ' + JSON.stringify(timing));
     const initialCapabilities = capabilities.length;
     console.log('GB3_BASEMAP_METRIC ' + JSON.stringify({phase: 'initial', count: initialCapabilities, elapsedMs: performance.now() - started, services: capabilities}));
     const expectedInitial = Number(process.env['GB3_EXPECT_INITIAL_CAPABILITIES'] ?? '1');
