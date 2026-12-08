@@ -11,9 +11,13 @@
       (opened)="mapSideDrawerFullyOpened()"
     >
       @if (mapSideDrawerContent() === 'print') {
-        <print-dialog />
+        @defer (on immediate) {
+          <print-dialog />
+        }
       } @else if (mapSideDrawerContent() === 'data-download') {
-        <data-download-dialog />
+        @defer (on immediate) {
+          <data-download-dialog />
+        }
       }
     </mat-drawer>
 
@@ -76,12 +80,14 @@
             (resizeEvent)="setRightSideBarWidth($event)"
             [class.map-container__map-element--hidden]="mapUiState().hideUiElements"
           />
-          <elevation-profile-overlay
-            class="sidebar-right-overlays__item"
-            [width]="rightSideBarWidth()"
-            (resizeEvent)="setRightSideBarWidth($event)"
-            [class.map-container__map-element--hidden]="mapUiState().hideUiElements"
-          />
+          @defer (when mapUiState().isElevationProfileOverlayVisible) {
+            <elevation-profile-overlay
+              class="sidebar-right-overlays__item"
+              [width]="rightSideBarWidth()"
+              (resizeEvent)="setRightSideBarWidth($event)"
+              [class.map-container__map-element--hidden]="mapUiState().hideUiElements"
+            />
+          }
           <drawing-edit-overlay
             class="sidebar-right-overlays__item"
             [width]="rightSideBarWidth()"
