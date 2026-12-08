@@ -227,6 +227,21 @@ export const test = base.extend<Gb3Fixtures>({
                 return true;
               }
 
+              // Research-only replay adaptation: the initial refresh candidate removes the SDK cache-busting timestamp.
+              // Preserve the existing canonicalization and match every other WMS parameter.
+              if (process.env['GB3_REPLAY_WMS_WITHOUT_INITIAL_TS'] === '1' && usedFileName === 'attribute-filter') {
+                const left = new URL(canonicalizeUrl(a));
+                const right = new URL(canonicalizeUrl(b));
+                const isTarget = (url: URL) =>
+                  url.origin === 'https://wms.zh.ch' &&
+                  url.pathname === '/StatGebAlterZH' &&
+                  url.searchParams.get('request')?.toLowerCase() === 'getmap';
+                if (isTarget(left) && isTarget(right) && left.searchParams.has('_ts') !== right.searchParams.has('_ts')) {
+                  left.searchParams.delete('_ts');
+                  right.searchParams.delete('_ts');
+                  if (left.href === right.href) return true;
+                }
+              }
               return isMatchingInfoRequest(a, b);
             },
             postDataComparator: postDataEquals,
