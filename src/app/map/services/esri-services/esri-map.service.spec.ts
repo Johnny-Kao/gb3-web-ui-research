@@ -403,6 +403,33 @@ describe('EsriMapService', () => {
     expect(layer.customLayerParameters).toEqual({from: '2023', to: '2025'});
   });
 
+  it('configures initial time and attribute parameters before attachment without refreshing', () => {
+    const initial = {start: new Date(2024, 0, 1), end: new Date(2025, 0, 1)};
+    const item = createGb2WmsMapItemMock(
+      'initial-filters', 1, true, 1, 'initial-filters', false, initial,
+      [{name: 'Category', parameter: 'category', filterValues: [{name: 'A', values: ['A'], isActive: false}]}],
+      {
+        name: 'Year', dateFormat: 'YYYY', minimumDate: '2020', maximumDate: '2030',
+        alwaysMaxRange: false, sourceType: 'parameter',
+        source: {startRangeParameter: 'from', endRangeParameter: 'to', layerIdentifiers: []},
+      },
+    );
+    service = TestBed.inject(EsriMapService);
+    const refresh = vi.spyOn(WMSLayer.prototype, 'refresh').mockImplementation(() => {});
+    try {
+      service.addGb2WmsLayer(item, 0);
+      const layer = mapMock.layers.find((entry) => entry.id === item.id) as WMSLayer;
+      expect(layer.customLayerParameters).toEqual({from: '2024', to: '2025', category: "'A'"});
+      expect(refresh).not.toHaveBeenCalled();
+
+      service.setAttributeFilters([{name: 'category', value: "'B'"}], item);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(layer.customLayerParameters).toEqual({from: '2024', to: '2025', category: "'B'"});
+    } finally {
+      refresh.mockRestore();
+    }
+  });
+
   it('should remove an existing item', () => {
     const mapItem1 = createGb2WmsMapItemMock('mapOne');
     const mapItem2 = createGb2WmsMapItemMock('mapTwo');
