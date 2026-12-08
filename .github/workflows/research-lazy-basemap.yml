@@ -1,0 +1,71 @@
+name: Research - lazy basemap differential
+on:
+  push:
+    branches: ['research/lazy-basemap']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lazy-basemap-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      NODE_OPTIONS: '--max-old-space-size=8192'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Baseline oracle (expected 7 initial capabilities requests)
+        id: baseline
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_file=src/app/map/services/esri-services/esri-map.service.ts
+          trap 'git restore -- "$source_file"' EXIT
+          git show 91e4cd54fc980ed36f1334177aac89c5f4104392:"$source_file" > "$source_file"
+          GB3_EXPECT_INITIAL_CAPABILITIES=7 xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'changes base map when selecting' 2>&1 | tee baseline.log
+      - name: Candidate (expected 1 initial capabilities request)
+        id: candidate
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          GB3_EXPECT_INITIAL_CAPABILITIES=1 xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'changes base map when selecting' 2>&1 | tee candidate.log
+      - name: Targeted service unit tests
+        id: unit
+        if: always() && steps.candidate.outcome == 'success'
+        continue-on-error: true
+        run: npx ng test --no-watch --no-progress --include 'src/app/map/services/esri-services/esri-map.service.spec.ts'
+      - name: Record differential result
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Lazy basemap differential'
+            echo 'Baseline: ${{ steps.baseline.outcome }}'
+            echo 'Candidate: ${{ steps.candidate.outcome }}'
+            echo 'Service unit tests: ${{ steps.unit.outcome }}'
+            echo 'Recorded HAR; no live WMS benchmark.'
+            for log in baseline.log candidate.log; do
+              if test -f "$log"; then
+                echo "$log"
+                grep 'GB3_BASEMAP_METRIC' "$log" || true
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "${{ steps.baseline.outcome }}" = success
+          test "${{ steps.candidate.outcome }}" = success
+          test "${{ steps.unit.outcome }}" = success
