@@ -66,6 +66,26 @@ test.describe('Map operation', () => {
     console.log('GB3_BASEMAP_METRIC ' + JSON.stringify({phase: 'revisit', count: capabilities.length, services: capabilities}));
   });
 
+  test('restores the map after leaving and returning to its route', async ({page, openUrlWithCoordinates, useHar, captureConsole}) => {
+    await useHar();
+    captureConsole();
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await openUrlWithCoordinates('2685889', '1250981');
+    const nav = page.locator('navbar');
+    const started = performance.now();
+    for (let i = 0; i < 2; i++) {
+      await nav.getByRole('link', {name: 'Apps', exact: true}).click();
+      await expect(page.getByTestId('map-container')).toHaveCount(0);
+      await nav.getByRole('link', {name: 'GIS-Browser', exact: true}).click();
+      await expect(page.getByTestId('map-container').locator('canvas').first()).toBeVisible({timeout: 30_000});
+      await expect(page.getByTestId('input-map-scale')).not.toHaveValue('');
+      await expect(page.locator('basemap-selector button')).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+    console.log('GB3_ROUTE_REVISIT ' + JSON.stringify({cycles: 2, elapsedMs: performance.now() - started}));
+  });
+
   describeA11y(() => {
     test('has no detectable accessibility violations with the basemap selector expanded', async ({
       page,
