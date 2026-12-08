@@ -1,0 +1,81 @@
+name: Research - critical path and asset compression
+on:
+  push:
+    branches: ['research/critical-path']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: critical-path-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CI: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      NODE_OPTIONS: '--max-old-space-size=8192'
+      GB3_EXPECT_INITIAL_CAPABILITIES: '1'
+      GB3_REPLAY_WMS_WITHOUT_INITIAL_TS: '1'
+      GB3_EXPECT_INITIAL_WMS_TS: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Baseline build and normal startup (validated R04)
+        id: baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/app/map/map-page.component.ts src/app/map/map-page.component.html src/app/map/components/elevation-profile-overlay/elevation-profile-chart/elevation-profile-chart.component.ts)
+          restore() { git restore -- "${files[@]}"; }
+          trap restore EXIT
+          git restore --source=10b26db2c365655c86f72f78ec1ee593b4a517b9 -- "${files[@]}"
+          npm run build-production 2>&1 | tee baseline-build.log
+          node research/benchmark-static-gzip.mjs > baseline-gzip.log
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'changes base map when selecting' --repeat-each=3 --workers=1 2>&1 | tee baseline-browser.log
+      - name: Candidate build and normal startup
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build-production 2>&1 | tee candidate-build.log
+          node research/benchmark-static-gzip.mjs > candidate-gzip.log
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'changes base map when selecting' --repeat-each=3 --workers=1 2>&1 | tee candidate-browser.log
+      - name: Feature regressions
+        run: |
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'creates a print job and downloads the file|downloads specified data|triggers new WMS requests when attribute filters are applied|Moves the map around and updates scale/pos'
+      - name: Map and chart component tests
+        run: npx ng test --no-watch --no-progress --include 'src/app/map/map-page.component.spec.ts' --include 'src/app/map/components/elevation-profile-overlay/**/*.spec.ts'
+      - name: Report measured scope
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Critical path and compression'
+            echo 'Baseline R04 vs candidate; cold browser contexts, recorded HAR, three repeats per variant.'
+            echo 'Compression round-trip on build output; not live CDN transfer.'
+            for log in baseline-gzip.log candidate-gzip.log baseline-browser.log candidate-browser.log; do
+              if test -f "$log"; then
+                echo "$log"
+                grep -E 'GB3_GZIP_TOTAL|GB3_STARTUP_RESOURCES|GB3_BASEMAP_METRIC' "$log" || true
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: critical-path-evidence
+          path: |
+            *-build.log
+            *-gzip.log
+            *-browser.log
+          retention-days: 7
