@@ -891,8 +891,7 @@ export class EsriMapService implements MapService {
           }
           break;
         case 'layer':
-          this.synchronizeTimeSliderLayers(esriLayer, timeExtent, mapItem);
-          if (refresh) {
+          if (this.synchronizeTimeSliderLayers(esriLayer, timeExtent, mapItem) && refresh) {
             esriLayer.refresh();
           }
           break;
@@ -949,35 +948,46 @@ export class EsriMapService implements MapService {
    * Therefore, first all time slider specific sub-layers are filtered. And from those only the ones which have a date inside the current
    * time extent are selected to be visible.
    */
-  private synchronizeTimeSliderLayers(esriLayer: WMSLayer, timeSliderExtent: TimeExtent, mapItem: Gb2WmsActiveMapItem) {
+  private synchronizeTimeSliderLayers(esriLayer: WMSLayer, timeSliderExtent: TimeExtent, mapItem: Gb2WmsActiveMapItem): boolean {
     if (!mapItem.settings.timeSliderConfiguration) {
-      return;
+      return false;
     }
 
     const timeSliderConfig = mapItem.settings.timeSliderConfiguration;
     const timeSliderLayerSource = timeSliderConfig.source as TimeSliderLayerSource;
-    const timeSliderLayerNames = timeSliderLayerSource.layers.map((layer) => layer.layerName);
+    const timeSliderLayerNames = new Set(timeSliderLayerSource.layers.map((layer) => layer.layerName));
     const visibleTimeSliderLayers = mapItem.settings.layers.filter(
-      (layer) => this.timeSliderService.isLayerVisible(layer, mapItem.settings.timeSliderConfiguration, timeSliderExtent) === true,
-    );
-    // include all layers that are not specified in the time slider config
-    const esriSublayers = esriLayer.sublayers.filter((sublayer) => !timeSliderLayerNames.includes(sublayer.name));
-    // now add all layers that are in the time slider config and within the current time extent
+      (layer) => this.timeSliderService.isLayerVisible(layer, timeSliderConfig, timeSliderExtent) === true,
+    ).reverse();
+    const current = esriLayer.sublayers.toArray();
+    const unchanged = current.filter((sublayer) => !timeSliderLayerNames.has(sublayer.name));
+    const matches = (sublayer: WMSSublayer | undefined, layer: (typeof visibleTimeSliderLayers)[number]) =>
+      sublayer?.id === layer.id && sublayer.name === layer.layer && sublayer.title === layer.title && sublayer.visible === true;
+
+    if (
+      current.length === unchanged.length + visibleTimeSliderLayers.length &&
+      unchanged.every((sublayer, index) => current[index] === sublayer) &&
+      visibleTimeSliderLayers.every((layer, index) => matches(current[unchanged.length + index], layer))
+    ) {
+      return false;
+    }
+
+    // Preserve the existing order and non-time layers. Reuse matching time layers when possible.
+    const available = current.filter((sublayer) => timeSliderLayerNames.has(sublayer.name));
+    const esriSublayers = esriLayer.sublayers.filter((sublayer) => !timeSliderLayerNames.has(sublayer.name));
     esriSublayers.addMany(
-      visibleTimeSliderLayers
-        .map(
-          (layer) =>
-            new WMSSublayer({
-              id: layer.id,
-              name: layer.layer,
-              title: layer.title,
-              visible: true,
-            } as WMSSublayerProperties),
-        )
-        .reverse(), // reverse the order of the sublayers because the order in the GB3 interfaces (Topic, ActiveMapItem) is inverted to the
-      // order of the WMS specifications
+      visibleTimeSliderLayers.map((layer) => {
+        const index = available.findIndex((sublayer) => matches(sublayer, layer));
+        return index >= 0 ? available.splice(index, 1)[0] : new WMSSublayer({
+          id: layer.id,
+          name: layer.layer,
+          title: layer.title,
+          visible: true,
+        } as WMSSublayerProperties);
+      }),
     );
     esriLayer.sublayers = esriSublayers;
+    return true;
   }
 
   private createMap(initialBasemapId: string): EsriMap {
