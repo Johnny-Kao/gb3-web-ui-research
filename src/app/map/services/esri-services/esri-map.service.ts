@@ -323,6 +323,9 @@ export class EsriMapService implements MapService {
   }
 
   public addGb2WmsLayer(mapItem: Gb2WmsActiveMapItem, position: number) {
+    if (this.esriMapViewService.findEsriLayer(mapItem.id)) {
+      return;
+    }
     const esriLayer = this.createWmsLayer(
       mapItem.id,
       mapItem.title,
@@ -353,6 +356,9 @@ export class EsriMapService implements MapService {
   }
 
   public addExternalWmsLayer(mapItem: ExternalWmsActiveMapItem, position: number) {
+    if (this.esriMapViewService.findEsriLayer(mapItem.id)) {
+      return;
+    }
     const esriLayer = this.createWmsLayer(
       mapItem.id,
       mapItem.title,
@@ -366,6 +372,9 @@ export class EsriMapService implements MapService {
   }
 
   public addExternalKmlLayer(mapItem: ExternalKmlActiveMapItem, position: number) {
+    if (this.esriMapViewService.findEsriLayer(mapItem.id)) {
+      return;
+    }
     const esriLayer: Layer = new KMLLayer({
       id: mapItem.id,
       title: mapItem.title,
@@ -876,24 +885,24 @@ export class EsriMapService implements MapService {
     if (esriLayer instanceof WMSLayer && mapItem.settings.timeSliderConfiguration) {
       switch (mapItem.settings.timeSliderConfiguration.sourceType) {
         case 'parameter':
-          this.applyTimeSliderCustomParameters(esriLayer, timeExtent, mapItem.settings.timeSliderConfiguration);
+          if (this.applyTimeSliderCustomParameters(esriLayer, timeExtent, mapItem.settings.timeSliderConfiguration)) {
+            esriLayer.refresh();
+          }
           break;
         case 'layer':
           this.synchronizeTimeSliderLayers(esriLayer, timeExtent, mapItem);
+          esriLayer.refresh();
           break;
       }
-      esriLayer.refresh();
     }
   }
 
   private setEsriAttributeFilters(attributeFilterParameters: WmsFilterValue[], esriLayer: Layer) {
     if (esriLayer instanceof WMSLayer) {
-      const customLayerParameters: {[index: string]: string} = esriLayer.customLayerParameters ?? {};
-      attributeFilterParameters.forEach((attributeFilterParameter) => {
-        customLayerParameters[attributeFilterParameter.name] = attributeFilterParameter.value;
-      });
-      esriLayer.customLayerParameters = customLayerParameters;
-      esriLayer.refresh();
+      const parameters = Object.fromEntries(attributeFilterParameters.map(({name, value}) => [name, value]));
+      if (this.updateWmsCustomParameters(esriLayer, parameters)) {
+        esriLayer.refresh();
+      }
     }
   }
 
@@ -911,15 +920,20 @@ export class EsriMapService implements MapService {
     const timeSliderParameterSource = timeSliderConfiguration.source as TimeSliderParameterSource;
     const dateFormat = timeSliderConfiguration.dateFormat;
 
-    esriLayer.customLayerParameters = esriLayer.customLayerParameters ?? {};
-    esriLayer.customLayerParameters[timeSliderParameterSource.startRangeParameter] = this.timeService.getDateAsFormattedString(
-      timeSliderExtent.start,
-      dateFormat,
-    );
-    esriLayer.customLayerParameters[timeSliderParameterSource.endRangeParameter] = this.timeService.getDateAsFormattedString(
-      timeSliderExtent.end,
-      dateFormat,
-    );
+    return this.updateWmsCustomParameters(esriLayer, {
+      [timeSliderParameterSource.startRangeParameter]: this.timeService.getDateAsFormattedString(timeSliderExtent.start, dateFormat),
+      [timeSliderParameterSource.endRangeParameter]: this.timeService.getDateAsFormattedString(timeSliderExtent.end, dateFormat),
+    });
+  }
+
+  private updateWmsCustomParameters(esriLayer: WMSLayer, parameters: Record<string, string>): boolean {
+    const current = esriLayer.customLayerParameters ?? {};
+    if (Object.entries(parameters).every(([name, value]) => current[name] === value)) {
+      return false;
+    }
+
+    esriLayer.customLayerParameters = {...current, ...parameters};
+    return true;
   }
 
   /**
