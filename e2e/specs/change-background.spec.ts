@@ -14,7 +14,21 @@ test.describe('Map operation', () => {
     await useHar();
     captureConsole();
 
+    const capabilities: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.hostname === 'maps.zh.ch' && /\/wms\/ARE.*Background/i.test(url.pathname) &&
+          [...url.searchParams.entries()].some(([key, value]) => key.toLowerCase() === 'request' && value.toLowerCase() === 'getcapabilities')) {
+        capabilities.push(url.pathname.split('/').pop()!);
+      }
+    });
+    const started = performance.now();
     await openUrlWithCoordinates('2685889', '1250981');
+    await page.waitForLoadState('networkidle');
+    const initialCapabilities = capabilities.length;
+    console.log('GB3_BASEMAP_METRIC ' + JSON.stringify({phase: 'initial', count: initialCapabilities, elapsedMs: performance.now() - started, services: capabilities}));
+    const expectedInitial = Number(process.env['GB3_EXPECT_INITIAL_CAPABILITIES'] ?? '1');
+    expect(initialCapabilities).toBe(expectedInitial);
 
     const baseMapSelector = page.locator('basemap-selector button');
     await expect(baseMapSelector).toBeVisible();
@@ -28,6 +42,20 @@ test.describe('Map operation', () => {
     await historicMap.click();
 
     await assertBackgroundImage(baseMapSelector, 'url("http://localhost:4200/assets/images/basemaps/arewildbackgroundzh.webp")');
+    await page.waitForLoadState('networkidle');
+    expect(capabilities.filter((id) => id === 'AREWildBackgroundZH')).toHaveLength(1);
+    expect(capabilities.length).toBe(expectedInitial === 1 ? 2 : expectedInitial);
+
+    await baseMapSelector.click();
+    const originalMap = page.locator('basemap-selection-list button').filter({
+      has: page.locator('img[src*="arelkbackgroundzh.webp"]'),
+    });
+    await originalMap.click();
+    await assertBackgroundImage(baseMapSelector, 'url("http://localhost:4200/assets/images/basemaps/arelkbackgroundzh.webp")');
+    await page.waitForLoadState('networkidle');
+    expect(capabilities.filter((id) => id === 'ARElkBackgroundZH')).toHaveLength(1);
+    expect(capabilities.length).toBe(expectedInitial === 1 ? 2 : expectedInitial);
+    console.log('GB3_BASEMAP_METRIC ' + JSON.stringify({phase: 'revisit', count: capabilities.length, services: capabilities}));
   });
 
   describeA11y(() => {
