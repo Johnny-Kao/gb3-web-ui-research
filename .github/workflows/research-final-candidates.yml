@@ -1,0 +1,100 @@
+name: Research - final three map optimization candidates
+on:
+  push:
+    branches: ['research/final-candidates']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: final-candidates-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: '1'
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  NODE_OPTIONS: '--max-old-space-size=8192'
+  GB3_EXPECT_INITIAL_CAPABILITIES: '1'
+  GB3_REPLAY_WMS_WITHOUT_INITIAL_TS: '1'
+  GB3_EXPECT_INITIAL_WMS_TS: '0'
+jobs:
+  unit-differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: RED on prior validated service
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=src/app/map/services/esri-services/esri-map.service.ts
+          trap 'git restore -- "$source"' EXIT
+          git show 10b26db2c365655c86f72f78ec1ee593b4a517b9:"$source" > "$source"
+          set +e
+          npx ng test --no-watch --no-progress --include 'src/app/map/services/esri-services/esri-map.service.spec.ts' 2>&1 | tee red.log
+          code=${PIPESTATUS[0]}
+          set -e
+          test "$code" -ne 0
+          grep -E '2 failed' red.log
+          grep -F 'retains equivalent time sublayers and refreshes only for changed selections' red.log
+          grep -F 'destroys the released MapView exactly once' red.log
+      - name: GREEN lifecycle, sublayer, stylesheet and map tests
+        if: always()
+        run: npx ng test --no-watch --no-progress --include 'src/app/map/services/esri-services/esri-map.service.spec.ts' --include 'src/app/map/services/esri-services/esri-styles-loader.service.spec.ts' --include 'src/app/map/services/time-slider.service.spec.ts'
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Baseline theme timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=src/app/app.routes.ts
+          trap 'git restore -- "$source"' EXIT
+          git show 10b26db2c365655c86f72f78ec1ee593b4a517b9:"$source" > "$source"
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'changes base map when selecting' --repeat-each=3 --workers=1 --retries=0 2>&1 | tee baseline.log
+      - name: Candidate theme timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'changes base map when selecting' --repeat-each=3 --workers=1 --retries=0 2>&1 | tee candidate.log
+      - name: Navigation and map regressions
+        run: |
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'restores the map after leaving and returning to its route|Moves the map around and updates scale/pos|triggers new WMS requests when attribute filters are applied|reorders and shows/hides layers and changes their opacity' --workers=1 --retries=0
+      - name: Record measurements
+        if: always()
+        run: |
+          {
+            echo '### Theme timing on same runner; route change isolated'
+            for log in baseline.log candidate.log; do
+              if test -f "$log"; then
+                echo "$log"
+                grep -E 'GB3_THEME_METRIC|GB3_BASEMAP_METRIC' "$log" || true
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: final-candidates-evidence
+          path: |
+            baseline.log
+            candidate.log
+            test-results/
+          retention-days: 7
