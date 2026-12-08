@@ -49,6 +49,9 @@ test.describe('Attribute filters', () => {
     await page.waitForLoadState('networkidle');
     const firstThematic = images.find((image) => image.service === '/StatGebAlterZH');
     expect(firstThematic).toBeDefined();
+    expect(firstThematic?.timestamped).toBe(process.env['GB3_EXPECT_INITIAL_WMS_TS'] !== '0');
+    expect(new URL(request1.url()).searchParams.has('_ts')).toBe(true);
+    expect(new URL(request2.url()).searchParams.has('_ts')).toBe(true);
     console.log('GB3_WMS_METRIC ' + JSON.stringify({
       firstThematicTimestamped: firstThematic?.timestamped,
       imageRequests: images.length,
