@@ -1,0 +1,57 @@
+name: Research - WMS redundant work
+on:
+  push:
+    branches: ['research/wms-work-elimination']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wms-work-elimination-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      NODE_OPTIONS: '--max-old-space-size=8192'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: RED on R01 implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_file=src/app/map/services/esri-services/esri-map.service.ts
+          trap 'git restore -- "$source_file"' EXIT
+          git show a6984b264579be9d240bd305fa3f303024926ddb:"$source_file" > "$source_file"
+          set +e
+          npx ng test --no-watch --no-progress --include 'src/app/map/services/esri-services/esri-map.service.spec.ts' 2>&1 | tee red.log
+          status=${PIPESTATUS[0]}
+          set -e
+          test "$status" -ne 0
+          grep -E '3 failed' red.log
+          for name in 'does not construct a duplicate WMS layer' 'does not refresh WMS for unchanged effective attribute parameters' 'does not refresh WMS when a changed date maps to the same formatted time parameters'; do
+            grep -F "$name" red.log
+          done
+      - name: GREEN on candidate
+        if: always()
+        run: npx ng test --no-watch --no-progress --include 'src/app/map/services/esri-services/esri-map.service.spec.ts'
+      - name: Install Chromium
+        if: success()
+        run: npx playwright install --with-deps chromium
+      - name: HAR functional regressions (no live WMS)
+        if: success()
+        run: xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'changes base map when selecting|triggers new WMS requests when attribute filters are applied|reorders and shows/hides layers and changes their opacity'
+      - name: Record scope
+        if: always()
+        run: |
+          echo 'R02/R03: eliminate duplicate layer construction and equal effective WMS parameter refreshes. Keep R01 lazy basemap. No change to image format, cache freshness, or layer-based time filtering.' >> "$GITHUB_STEP_SUMMARY"
