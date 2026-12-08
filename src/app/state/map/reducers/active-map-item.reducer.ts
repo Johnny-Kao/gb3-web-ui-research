@@ -35,15 +35,19 @@ export const activeMapItemFeature = createFeature({
       }),
     ),
     on(ActiveMapItemActions.removeAllTemporaryActiveMapItems, (state): ActiveMapItemState => {
-      const remainingActiveMapItems = state.items.filter((mapItem) => !mapItem.isTemporary);
-      return {...state, items: [...remainingActiveMapItems]};
+      if (!state.items.some((mapItem) => mapItem.isTemporary)) {
+        return state;
+      }
+      return {...state, items: state.items.filter((mapItem) => !mapItem.isTemporary)};
     }),
     on(ActiveMapItemActions.removeActiveMapItem, (state, {activeMapItem}): ActiveMapItemState => {
-      const remainingActiveMapItems = state.items.filter((mapItem) => mapItem.id !== activeMapItem.id);
-      return {...state, items: [...remainingActiveMapItems]};
+      if (!state.items.some((mapItem) => mapItem.id === activeMapItem.id)) {
+        return state;
+      }
+      return {...state, items: state.items.filter((mapItem) => mapItem.id !== activeMapItem.id)};
     }),
     on(ActiveMapItemActions.removeAllActiveMapItems, (state): ActiveMapItemState => {
-      return {...state, items: []};
+      return state.items.length === 0 ? state : {...state, items: []};
     }),
     on(
       ActiveMapItemActions.moveToTop,
