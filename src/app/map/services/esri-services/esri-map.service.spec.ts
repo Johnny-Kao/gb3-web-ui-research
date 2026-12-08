@@ -123,6 +123,7 @@ describe('EsriMapService', () => {
       scale: 0,
       center: new EsriPoint({x: -1, y: -1, spatialReference: new SpatialReference({wkid: 2056})}),
       hitTest: vi.fn(),
+      destroy: vi.fn(),
     } as unknown as MapView;
     mapViewService.mapView.set(mapViewMock);
     store = TestBed.inject(MockStore);
@@ -167,6 +168,15 @@ describe('EsriMapService', () => {
     expect(report).toHaveBeenCalledWith(error);
     expect(service.mapInitialized()).toBe(false);
     vi.useRealTimers();
+  });
+
+  it('destroys the released MapView exactly once', () => {
+    service = TestBed.inject(EsriMapService);
+    service.deInit();
+    expect(mapViewMock.destroy).toHaveBeenCalledOnce();
+    expect(mapViewService.mapView()).toBeUndefined();
+    service.deInit();
+    expect(mapViewMock.destroy).toHaveBeenCalledOnce();
   });
 
   it('should init and deinit correctly', async () => {
@@ -909,7 +919,7 @@ describe('EsriMapService', () => {
         if (eventType === 'click') {
           reactiveUtilsOnCallback = cb;
         }
-        return {} as ResourceHandle;
+        return {remove: vi.fn()} as ResourceHandle;
       });
 
       store.overrideSelector(selectActiveTool, undefined);
