@@ -25,6 +25,25 @@ test.describe('Map operation', () => {
     const started = performance.now();
     await openUrlWithCoordinates('2685889', '1250981');
     await page.waitForLoadState('networkidle');
+    const startup = await page.evaluate(() => {
+      const entries = (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+        .filter(entry => new URL(entry.name).origin === location.origin);
+      const code = entries.filter(entry => /\.(?:m?js|css)$/.test(new URL(entry.name).pathname));
+      return {
+        codeRequests: code.length,
+        decodedBytes: code.reduce((sum, entry) => sum + entry.decodedBodySize, 0),
+        encodedBytes: code.reduce((sum, entry) => sum + entry.encodedBodySize, 0),
+        transferBytes: code.reduce((sum, entry) => sum + entry.transferSize, 0),
+        compressedResponses: code.filter(entry => entry.encodedBodySize > 0 && entry.encodedBodySize < entry.decodedBodySize).length,
+        totalLocalTransfer: entries.reduce((sum, entry) => sum + entry.transferSize, 0),
+        largestCode: code.map(entry => ({
+          path: new URL(entry.name).pathname,
+          decoded: entry.decodedBodySize,
+          encoded: entry.encodedBodySize,
+        })).sort((a, b) => b.decoded - a.decoded).slice(0, 15),
+      };
+    });
+    console.log('GB3_NGINX_STARTUP ' + JSON.stringify(startup));
     const initialCapabilities = capabilities.length;
     console.log('GB3_BASEMAP_METRIC ' + JSON.stringify({phase: 'initial', count: initialCapabilities, elapsedMs: performance.now() - started, services: capabilities}));
     const expectedInitial = Number(process.env['GB3_EXPECT_INITIAL_CAPABILITIES'] ?? '1');
