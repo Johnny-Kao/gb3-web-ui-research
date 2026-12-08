@@ -1,0 +1,46 @@
+name: Research - no-op layer state
+on:
+  push:
+    branches: ['research/state-noop']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: state-noop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: '1'
+      NODE_OPTIONS: '--max-old-space-size=8192'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: RED on validated baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=src/app/state/map/reducers/active-map-item.reducer.ts
+          trap 'git restore -- "$source"' EXIT
+          git show a35ed4146816932f7b7f4c7edda54956d2eea5c7:"$source" > "$source"
+          set +e
+          npx ng test --no-watch --no-progress --include 'src/app/state/map/reducers/active-map-item.reducer.spec.ts' 2>&1 | tee red.log
+          status=${PIPESTATUS[0]}
+          set -e
+          test "$status" -ne 0
+          grep -E '4 failed' red.log
+          for name in 'preserves state identity when there are no temporary items' 'preserves state identity when removing an absent item' 'preserves state identity when clearing an already empty map' 'preserves state identity through repeated catalogue and search cleanups'; do
+            grep -F "$name" red.log
+          done
+      - name: GREEN reducer and effect regressions
+        if: always()
+        run: npx ng test --no-watch --no-progress --include 'src/app/state/map/reducers/active-map-item.reducer.spec.ts' --include 'src/app/state/map/effects/active-map-item.effects.spec.ts'
