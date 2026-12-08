@@ -58,9 +58,12 @@ jobs:
           trap 'git restore -- "$source_file"' EXIT
           git show a35ed4146816932f7b7f4c7edda54956d2eea5c7:"$source_file" > "$source_file"
           xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'triggers new WMS requests when attribute filters are applied' 2>&1 | tee baseline.log
-      - name: Candidate browser trace (unchanged HAR)
+      - name: Candidate browser trace (timestamp-only replay adaptation)
         id: candidate
         continue-on-error: true
+        env:
+          GB3_REPLAY_WMS_WITHOUT_INITIAL_TS: '1'
+          GB3_EXPECT_INITIAL_WMS_TS: '0'
         shell: bash
         run: |
           set -euo pipefail
