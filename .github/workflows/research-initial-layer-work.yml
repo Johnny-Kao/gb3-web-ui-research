@@ -1,0 +1,89 @@
+name: Research - initial WMS work and transfer audit
+on:
+  push:
+    branches: ['research/initial-layer-work']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: initial-layer-work-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      NODE_OPTIONS: '--max-old-space-size=8192'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Offline HAR transfer audit
+        run: node research/audit-wms-har.mjs | tee audit.log
+      - run: npm ci --ignore-scripts
+      - name: RED on validated R02/R03
+        id: red
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_file=src/app/map/services/esri-services/esri-map.service.ts
+          trap 'git restore -- "$source_file"' EXIT
+          git show a35ed4146816932f7b7f4c7edda54956d2eea5c7:"$source_file" > "$source_file"
+          set +e
+          npx ng test --no-watch --no-progress --include 'src/app/map/services/esri-services/esri-map.service.spec.ts' 2>&1 | tee red.log
+          status=${PIPESTATUS[0]}
+          set -e
+          test "$status" -ne 0
+          grep -E '1 failed' red.log
+          grep -F 'configures initial time and attribute parameters before attachment without refreshing' red.log
+      - name: GREEN on candidate
+        id: green
+        if: always()
+        run: npx ng test --no-watch --no-progress --include 'src/app/map/services/esri-services/esri-map.service.spec.ts'
+      - run: npx playwright install --with-deps chromium
+      - name: Baseline browser trace (unchanged HAR)
+        id: baseline
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_file=src/app/map/services/esri-services/esri-map.service.ts
+          trap 'git restore -- "$source_file"' EXIT
+          git show a35ed4146816932f7b7f4c7edda54956d2eea5c7:"$source_file" > "$source_file"
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'triggers new WMS requests when attribute filters are applied' 2>&1 | tee baseline.log
+      - name: Candidate browser trace (unchanged HAR)
+        id: candidate
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run --auto-servernum npm run e2e -- --configuration ci --grep 'triggers new WMS requests when attribute filters are applied' 2>&1 | tee candidate.log
+      - name: Record results
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Initial WMS work elimination and transfer audit'
+            echo 'RED: ${{ steps.red.outcome }}'
+            echo 'GREEN: ${{ steps.green.outcome }}'
+            echo 'Baseline browser: ${{ steps.baseline.outcome }}'
+            echo 'Candidate browser: ${{ steps.candidate.outcome }}'
+            echo 'No live WMS traffic; no image cache or image format changes.'
+            for log in audit.log baseline.log candidate.log; do
+              if test -f "$log"; then
+                echo "$log"
+                grep -E 'HAR_IMAGE_METRIC|CAPABILITY_COMPRESSION|GB3_WMS_METRIC' "$log" || true
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "${{ steps.red.outcome }}" = success
+          test "${{ steps.green.outcome }}" = success
+          test "${{ steps.baseline.outcome }}" = success
+          test "${{ steps.candidate.outcome }}" = success
