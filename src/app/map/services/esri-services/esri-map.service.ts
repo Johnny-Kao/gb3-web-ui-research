@@ -14,6 +14,7 @@ import {
   WmsFilterValue,
 } from '../../../shared/interfaces/topic.interface';
 import {ConfigService} from '../../../shared/services/config.service';
+import {Basemap as BasemapDefinition} from '../../../shared/interfaces/basemap.interface';
 import {LoadingState} from '../../../shared/types/loading-state.type';
 import {ViewProcessState} from '../../../shared/types/view-process-state.type';
 import {ZoomType} from '../../../shared/types/zoom.type';
@@ -963,35 +964,38 @@ export class EsriMapService implements MapService {
   }
 
   private createMap(initialBasemapId: string): EsriMap {
+    const baseMap = this.basemapConfigService.availableBasemaps.find((item) => item.id === initialBasemapId);
     return new EsriMap({
       basemap: new Basemap({
-        baseLayers: this.basemapConfigService.availableBasemaps.map((baseMap) => {
-          switch (baseMap.type) {
-            case 'wms':
-              return new WMSLayer({
-                id: baseMap.id,
-                url: baseMap.url,
-                title: baseMap.title,
-                spatialReference: new SpatialReference({wkid: baseMap.srsId}),
-                sublayers: baseMap.layers.map((basemapLayer) => ({name: basemapLayer.name})),
-                visible: initialBasemapId === baseMap.id,
-                imageFormat: this.wmsImageFormatMimeType,
-              });
-            case 'blank':
-              return new FeatureLayer({
-                id: baseMap.id,
-                geometryType: 'point', // a feature layer needs a geometry and 'point' is the simplest one
-                objectIdField: 'ObjectID', // a feature layer needs this property even if its never used
-                title: baseMap.title,
-                source: [], // empty source as this is a blank basemap
-                spatialReference: new SpatialReference({wkid: this.configService.mapConfig.defaultMapConfig.srsId}),
-                visible: initialBasemapId === baseMap.id,
-                copyright: DEFAULT_COPYRIGHT,
-              });
-          }
-        }),
+        baseLayers: baseMap ? [this.createBasemapLayer(baseMap)] : [],
       }),
     });
+  }
+
+  private createBasemapLayer(baseMap: BasemapDefinition): Layer {
+    switch (baseMap.type) {
+      case 'wms':
+        return new WMSLayer({
+          id: baseMap.id,
+          url: baseMap.url,
+          title: baseMap.title,
+          spatialReference: new SpatialReference({wkid: baseMap.srsId}),
+          sublayers: baseMap.layers.map((basemapLayer) => ({name: basemapLayer.name})),
+          visible: true,
+          imageFormat: this.wmsImageFormatMimeType,
+        });
+      case 'blank':
+        return new FeatureLayer({
+          id: baseMap.id,
+          geometryType: 'point', // a feature layer needs a geometry and 'point' is the simplest one
+          objectIdField: 'ObjectID', // a feature layer needs this property even if its never used
+          title: baseMap.title,
+          source: [], // empty source as this is a blank basemap
+          spatialReference: new SpatialReference({wkid: this.configService.mapConfig.defaultMapConfig.srsId}),
+          visible: true,
+          copyright: DEFAULT_COPYRIGHT,
+        });
+    }
   }
 
   private setMapView(
@@ -1215,9 +1219,23 @@ export class EsriMapService implements MapService {
   }
 
   private switchBasemap(basemapId: string) {
-    this.getMapView().map?.basemap?.baseLayers.forEach((baseLayer) => {
-      baseLayer.visible = basemapId === baseLayer.id;
+    const baseLayers = this.getMapView().map?.basemap?.baseLayers;
+    if (!baseLayers) {
+      return;
+    }
+
+    const existingLayer = baseLayers.find((layer) => layer.id === basemapId);
+    baseLayers.forEach((layer) => {
+      layer.visible = layer === existingLayer;
     });
+
+    if (!existingLayer) {
+      const baseMap = this.basemapConfigService.availableBasemaps.find((item) => item.id === basemapId);
+      if (baseMap) {
+        // Keep previously selected layers in this MapView so revisiting a basemap reuses its loaded resources.
+        baseLayers.add(this.createBasemapLayer(baseMap));
+      }
+    }
   }
 
   private getWmsOverrideInterceptor(accessToken?: string): RequestInterceptor {
