@@ -136,6 +136,7 @@ export class EsriMapService implements MapService {
   private readonly previousPrintPreviewHandle = signal<ResourceHandle | null>(null);
   public readonly mapContainerElement = signal<HTMLDivElement | null>(null);
   private readonly isEditModeActive = signal(false);
+  private viewLifetime: AbortController | undefined;
   private readonly viewPadding = signal<MapViewPadding | undefined>(undefined, {
     equal: (a, b) => a?.top === b?.top && a?.left === b?.left && a?.bottom === b?.bottom && a?.right === b?.right,
   });
@@ -257,7 +258,11 @@ export class EsriMapService implements MapService {
   }
 
   public deInit() {
+    const view = this.esriMapViewService.mapView();
+    this.viewLifetime?.abort();
+    this.viewLifetime = undefined;
     this.esriMapViewService.mapView.set(undefined);
+    view?.destroy();
     this.mapInitialized.set(false);
     this.mapContainerElement.set(null);
     this.viewPadding.set(undefined);
@@ -1080,20 +1085,27 @@ export class EsriMapService implements MapService {
   }
 
   private attachMapViewListeners() {
-    reactiveUtils.when(
-      () => this.getMapView().stationary,
+    const view = this.getMapView();
+    const lifetime = new AbortController();
+    this.viewLifetime = lifetime;
+    view.addHandles(reactiveUtils.when(
+      () => view.stationary,
       () => this.updateMapConfig(),
-    );
+    ));
 
     // ensure that the reference distance is calculated after the map is ready, since the scale listener only fires after the first change
-    reactiveUtils.whenOnce(() => this.getMapView().ready).then(() => this.updateReferenceDistance());
-    reactiveUtils.watch(
-      () => this.getMapView().scale,
+    void reactiveUtils.whenOnce(() => view.ready, lifetime.signal).then(() => {
+      if (!lifetime.signal.aborted) this.updateReferenceDistance();
+    }).catch((error: unknown) => {
+      if (!lifetime.signal.aborted) this.errorHandler.handleError(error);
+    });
+    view.addHandles(reactiveUtils.watch(
+      () => view.scale,
       () => this.updateReferenceDistance(),
-    );
+    ));
 
-    reactiveUtils.on(
-      () => this.esriMapViewService.mapView(),
+    view.addHandles(reactiveUtils.on(
+      () => view,
       'click',
       async (event: ClickEvent) => {
         // Tool handles all clicks, and as long as a tool is active, but hasn't fully initialized yet, we don't want any interaction on the map.
@@ -1115,6 +1127,7 @@ export class EsriMapService implements MapService {
           }
           const layersToTest = map.layers.filter((layer) => this.configService.mapConfig.editableLayerIds.includes(layer.id)).toArray();
           const {results} = await this.getMapView().hitTest(event, {include: layersToTest});
+          if (lifetime.signal.aborted) return;
           const selectedFeature = HitTestSelectionUtils.selectFeatureFromHitTestResult(results as GraphicHit[]);
           if (selectedFeature) {
             this.isEditModeActive.set(true);
@@ -1122,19 +1135,20 @@ export class EsriMapService implements MapService {
           }
         }
       },
-    );
+    ));
 
-    reactiveUtils.watch(
-      () => this.getMapView().rotation,
+    view.addHandles(reactiveUtils.watch(
+      () => view.rotation,
       (rotation) => {
         this.dispatchRotationEvent(rotation);
       },
-    );
+    ));
 
-    reactiveUtils
-      .whenOnce(() => this.getMapView().ready && this.transformationService.projectionOperatorLoaded)
+    void reactiveUtils
+      .whenOnce(() => view.ready && this.transformationService.projectionOperatorLoaded, lifetime.signal)
       .then(() => {
-        const {effectiveMaxScale, effectiveMinScale, effectiveMaxZoom, effectiveMinZoom} = this.getMapView().constraints;
+        if (lifetime.signal.aborted) return;
+        const {effectiveMaxScale, effectiveMinScale, effectiveMaxZoom, effectiveMinZoom} = view.constraints;
 
         this.effectiveMaxZoom = effectiveMaxZoom!;
         this.effectiveMinZoom = effectiveMinZoom!;
@@ -1146,36 +1160,38 @@ export class EsriMapService implements MapService {
             calculatedMaxScale: effectiveMaxScale!,
           }),
         );
+      }).catch((error: unknown) => {
+        if (!lifetime.signal.aborted) this.errorHandler.handleError(error);
       });
 
-    reactiveUtils.on(
-      () => this.esriMapViewService.mapView(),
+    view.addHandles(reactiveUtils.on(
+      () => view,
       'layerview-create',
       (event: LayerViewCreateEvent) => {
         this.attachLayerViewListeners(event.layerView);
       },
-    );
+    ));
   }
 
   private attachLayerListeners(esriLayer: Layer) {
     // watch and initialize the loading state by observing the 'loadStatus' property
-    reactiveUtils.watch(
+    esriLayer.addHandles(reactiveUtils.watch(
       () => esriLayer.loadStatus,
       (loadStatus) => {
         this.updateLoadingState(loadStatus, esriLayer.id);
       },
-    );
+    ));
     this.updateLoadingState(esriLayer.loadStatus, esriLayer.id);
   }
 
   private attachLayerViewListeners(esriLayerView: LayerView) {
     // watch and initialize the view process state by observing the 'updating' property
-    reactiveUtils.watch(
+    esriLayerView.addHandles(reactiveUtils.watch(
       () => esriLayerView.updating,
       (updating) => {
         this.updateViewProcessState(updating, esriLayerView.layer?.id);
       },
-    );
+    ));
     this.updateViewProcessState(esriLayerView.updating, esriLayerView.layer?.id);
   }
 
