@@ -123,6 +123,31 @@ describe('ActiveMapItem Reducer', () => {
     });
   });
 
+  describe('no-op removals', () => {
+    it('preserves state identity when there are no temporary items', () => {
+      const action = ActiveMapItemActions.removeAllTemporaryActiveMapItems();
+      expect(reducer(existingState, action)).toBe(existingState);
+    });
+
+    it('preserves state identity when removing an absent item', () => {
+      const action = ActiveMapItemActions.removeActiveMapItem({activeMapItem: createGb2WmsMapItemMock('absent')});
+      expect(reducer(existingState, action)).toBe(existingState);
+    });
+
+    it('preserves state identity when clearing an already empty map', () => {
+      expect(reducer(initialState, ActiveMapItemActions.removeAllActiveMapItems())).toBe(initialState);
+    });
+
+    it('preserves state identity through repeated catalogue and search cleanups', () => {
+      let state = existingState;
+      for (let index = 0; index < 10; index++) {
+        state = reducer(state, ActiveMapItemActions.removeAllTemporaryActiveMapItems());
+      }
+      expect(state).toBe(existingState);
+      expect(state.items).toBe(existingState.items);
+    });
+  });
+
   describe('moveToTop', () => {
     it('moves the item to the top (index: 0) of the list (assumption: it is already in the state)', () => {
       const expectedActiveMapItem = createGb2WmsMapItemMock('new unique item');
