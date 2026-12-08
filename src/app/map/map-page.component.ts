@@ -32,7 +32,6 @@ import {MapContainerComponent} from './components/map-container/map-container.co
 import {OnboardingGuideComponent} from '../onboarding-guide/components/onboarding-guide/onboarding-guide.component';
 import {CenterAnchorComponent} from '../onboarding-guide/components/center-anchor/center-anchor.component';
 import {mapOnboardingGuideConfig} from '../onboarding-guide/data/map-onboarding-guide.config';
-import {provideCharts, withDefaultRegisterables} from 'ng2-charts';
 import {NgTemplateOutlet} from '@angular/common';
 import {SessionStorageService} from '../shared/services/session-storage.service';
 import {RouteParamConstants} from '../shared/constants/route-param.constants';
@@ -52,7 +51,6 @@ import {calculateMapViewPadding} from './utils/map-view-padding.utils';
   providers: [
     OnboardingGuideService,
     {provide: ONBOARDING_STEPS, useValue: mapOnboardingGuideConfig},
-    provideCharts(withDefaultRegisterables()),
   ],
   imports: [
     WaitingPageComponent,
