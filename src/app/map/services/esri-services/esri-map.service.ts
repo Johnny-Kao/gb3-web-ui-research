@@ -341,16 +341,17 @@ export class EsriMapService implements MapService {
       })),
       this.wmsImageFormatMimeType,
     );
+    // Configure the first image request before attaching the layer; refresh is only needed for runtime changes.
     if (mapItem.settings.timeSliderExtent) {
       // apply initial time slider settings
-      this.setEsriTimeSliderExtent(mapItem.settings.timeSliderExtent, mapItem, esriLayer);
+      this.setEsriTimeSliderExtent(mapItem.settings.timeSliderExtent, mapItem, esriLayer, false);
     }
     if (mapItem.settings.filterConfigurations) {
       const attributeFilterParameters = this.gb3TopicsService.transformFilterConfigurationToParameters(
         mapItem.settings.filterConfigurations,
       );
       // apply initial attribute filter settings
-      this.setEsriAttributeFilters(attributeFilterParameters, esriLayer);
+      this.setEsriAttributeFilters(attributeFilterParameters, esriLayer, false);
     }
     this.addLayer(esriLayer, position);
   }
@@ -881,26 +882,28 @@ export class EsriMapService implements MapService {
     return new Point({spatialReference: {wkid: srs}, x: coordinates[0], y: coordinates[1]});
   }
 
-  private setEsriTimeSliderExtent(timeExtent: TimeExtent, mapItem: Gb2WmsActiveMapItem, esriLayer: Layer) {
+  private setEsriTimeSliderExtent(timeExtent: TimeExtent, mapItem: Gb2WmsActiveMapItem, esriLayer: Layer, refresh = true) {
     if (esriLayer instanceof WMSLayer && mapItem.settings.timeSliderConfiguration) {
       switch (mapItem.settings.timeSliderConfiguration.sourceType) {
         case 'parameter':
-          if (this.applyTimeSliderCustomParameters(esriLayer, timeExtent, mapItem.settings.timeSliderConfiguration)) {
+          if (this.applyTimeSliderCustomParameters(esriLayer, timeExtent, mapItem.settings.timeSliderConfiguration) && refresh) {
             esriLayer.refresh();
           }
           break;
         case 'layer':
           this.synchronizeTimeSliderLayers(esriLayer, timeExtent, mapItem);
-          esriLayer.refresh();
+          if (refresh) {
+            esriLayer.refresh();
+          }
           break;
       }
     }
   }
 
-  private setEsriAttributeFilters(attributeFilterParameters: WmsFilterValue[], esriLayer: Layer) {
+  private setEsriAttributeFilters(attributeFilterParameters: WmsFilterValue[], esriLayer: Layer, refresh = true) {
     if (esriLayer instanceof WMSLayer) {
       const parameters = Object.fromEntries(attributeFilterParameters.map(({name, value}) => [name, value]));
-      if (this.updateWmsCustomParameters(esriLayer, parameters)) {
+      if (this.updateWmsCustomParameters(esriLayer, parameters) && refresh) {
         esriLayer.refresh();
       }
     }
