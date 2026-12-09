@@ -1,5 +1,8 @@
 import {Locator} from '@playwright/test';
 import {test, expect, describeA11y} from '../fixtures';
+import {installResourceBenchmark} from '../utils/resource-benchmark';
+
+installResourceBenchmark(test);
 
 test.describe('Map operation', () => {
   test('changes base map when selecting', async ({page, openUrlWithCoordinates, useHar, captureConsole}) => {

@@ -1,4 +1,7 @@
 import {test, expect, describeA11y} from '../fixtures';
+import {installResourceBenchmark} from '../utils/resource-benchmark';
+
+installResourceBenchmark(test);
 
 test.describe('Attribute filters', () => {
   test('triggers new WMS requests when attribute filters are applied', async ({
