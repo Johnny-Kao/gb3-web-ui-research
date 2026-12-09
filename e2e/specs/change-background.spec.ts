@@ -14,6 +14,16 @@ test.describe('Map operation', () => {
     await useHar();
     captureConsole();
 
+    const started = performance.now();
+    const themeRequests: number[] = [];
+    const themeResponses: {elapsedMs: number; status: number}[] = [];
+    const isTheme = (url: string) => new URL(url).pathname.endsWith('/assets/esri-theme/light/main.css');
+    page.on('request', request => {
+      if (isTheme(request.url())) themeRequests.push(performance.now() - started);
+    });
+    page.on('response', response => {
+      if (isTheme(response.url())) themeResponses.push({elapsedMs: performance.now() - started, status: response.status()});
+    });
     const capabilities: string[] = [];
     page.on('request', (request) => {
       const url = new URL(request.url());
@@ -22,17 +32,16 @@ test.describe('Map operation', () => {
         capabilities.push(url.pathname.split('/').pop()!);
       }
     });
-    const started = performance.now();
     await openUrlWithCoordinates('2685889', '1250981');
     await page.waitForLoadState('networkidle');
-    const timing = await page.evaluate(() => {
-      const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
-      const theme = resources.find((entry) => new URL(entry.name).pathname.endsWith('/assets/esri-theme/light/main.css'));
-      return {themeStart: theme?.startTime, themeEnd: theme?.responseEnd,
-        themeRequests: resources.filter((entry) => new URL(entry.name).pathname.endsWith('/assets/esri-theme/light/main.css')).length};
-    });
-    expect(timing.themeRequests).toBe(1);
-    console.log('GB3_THEME_METRIC ' + JSON.stringify(timing));
+    const themeLink = page.locator('#esri-theme-stylesheet');
+    await expect(themeLink).toHaveCount(1);
+    await expect.poll(() => themeLink.evaluate((link: HTMLLinkElement) => Boolean(link.sheet))).toBe(true);
+    console.log('GB3_THEME_METRIC ' + JSON.stringify({requests: themeRequests, responses: themeResponses}));
+    expect(themeRequests).toHaveLength(1);
+    expect(themeResponses).toHaveLength(1);
+    expect(themeResponses[0].status).toBeGreaterThanOrEqual(200);
+    expect(themeResponses[0].status).toBeLessThan(400);
     const initialCapabilities = capabilities.length;
     console.log('GB3_BASEMAP_METRIC ' + JSON.stringify({phase: 'initial', count: initialCapabilities, elapsedMs: performance.now() - started, services: capabilities}));
     const expectedInitial = Number(process.env['GB3_EXPECT_INITIAL_CAPABILITIES'] ?? '1');
