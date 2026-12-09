@@ -1157,8 +1157,8 @@ export class EsriMapService implements MapService {
       ),
     );
 
-    void reactiveUtils
-      .whenOnce(() => view.ready && this.transformationService.projectionOperatorLoaded, lifetime.signal)
+    // Projection loading completes independently of the SDK's reactive properties.
+    void Promise.all([reactiveUtils.whenOnce(() => view.ready, lifetime.signal), this.transformationService.projectionOperatorReady])
       .then(() => {
         if (lifetime.signal.aborted) return;
         const {effectiveMaxScale, effectiveMinScale, effectiveMaxZoom, effectiveMinZoom} = view.constraints;

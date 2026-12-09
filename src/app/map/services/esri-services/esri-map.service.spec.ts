@@ -2,6 +2,7 @@ import {ErrorHandler} from '@angular/core';
 import {EsriStylesLoaderService} from './esri-styles-loader.service';
 import {TestBed} from '@angular/core/testing';
 import {EsriMapService} from './esri-map.service';
+import {TransformationService} from './transformation.service';
 import {MockStore, provideMockStore} from '@ngrx/store/testing';
 import {EsriMapMock} from '../../../testing/map-testing/esri-map.mock';
 import {AuthModule} from '../../../auth/auth.module';
@@ -177,6 +178,47 @@ describe('EsriMapService', () => {
     expect(mapViewService.mapView()).toBeUndefined();
     service.deInit();
     expect(mapViewMock.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('marks the map ready when projection loading completes after the view is ready', async () => {
+    const transformation = TestBed.inject(TransformationService);
+    let resolveProjection!: () => void;
+    let projectionLoaded = false;
+    const projectionReady = new Promise<void>((resolve) => {
+      resolveProjection = resolve;
+    });
+    // Model the external SDK's asynchronous load independently of its reactive view state.
+    Object.defineProperty(transformation, 'projectionOperatorLoaded', {
+      configurable: true,
+      get: () => projectionLoaded,
+      set: () => undefined,
+    });
+    Object.defineProperty(transformation, 'projectionOperatorReady', {configurable: true, value: projectionReady});
+    Object.assign(mapViewMock, {
+      ready: true,
+      addHandles: vi.fn(),
+      constraints: {effectiveMaxScale: 100, effectiveMinScale: 10000, effectiveMaxZoom: 20, effectiveMinZoom: 1},
+    });
+    service = TestBed.inject(EsriMapService);
+    const dispatch = vi.spyOn(store, 'dispatch');
+    const instance = service as unknown as {attachMapViewListeners: () => void; updateReferenceDistance: () => void};
+    const referenceDistance = vi.spyOn(instance, 'updateReferenceDistance').mockImplementation(() => undefined);
+    const whenOnce = vi.spyOn(reactiveUtils, 'whenOnce').mockImplementation(
+      ((predicate: () => unknown) => (predicate() ? Promise.resolve(true) : new Promise(() => undefined))) as typeof reactiveUtils.whenOnce,
+    );
+    const ready = MapConfigActions.setReady({calculatedMinScale: 10000, calculatedMaxScale: 100});
+    try {
+      instance.attachMapViewListeners();
+      await Promise.resolve();
+      expect(dispatch).not.toHaveBeenCalledWith(ready);
+      projectionLoaded = true;
+      resolveProjection();
+      await vi.waitFor(() => expect(dispatch).toHaveBeenCalledWith(ready), {timeout: 1000});
+    } finally {
+      service.deInit();
+      whenOnce.mockRestore();
+      referenceDistance.mockRestore();
+    }
   });
 
   it('should init and deinit correctly', async () => {
