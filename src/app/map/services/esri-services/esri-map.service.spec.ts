@@ -203,9 +203,10 @@ describe('EsriMapService', () => {
     const dispatch = vi.spyOn(store, 'dispatch');
     const instance = service as unknown as {attachMapViewListeners: () => void; updateReferenceDistance: () => void};
     const referenceDistance = vi.spyOn(instance, 'updateReferenceDistance').mockImplementation(() => undefined);
-    const whenOnce = vi.spyOn(reactiveUtils, 'whenOnce').mockImplementation(
-      ((predicate: () => unknown) => (predicate() ? Promise.resolve(true) : new Promise(() => undefined))) as typeof reactiveUtils.whenOnce,
-    );
+    const whenOnce = vi
+      .spyOn(reactiveUtils, 'whenOnce')
+      .mockImplementation(((predicate: () => unknown) =>
+        predicate() ? Promise.resolve(true) : new Promise(() => undefined)) as typeof reactiveUtils.whenOnce);
     const ready = MapConfigActions.setReady({calculatedMinScale: 10000, calculatedMaxScale: 100});
     try {
       instance.attachMapViewListeners();
